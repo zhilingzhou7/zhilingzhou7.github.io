@@ -1,0 +1,35 @@
+# Why Guidance Works
+
+Standalone English interactive essay for GitHub Pages. Open `/blog/demystifying-cfg/`; the main homepage links to it beside the paper. No build step or JavaScript dependencies. Google Fonts is optional; system/Georgia fallbacks are defined.
+
+## Local preview
+
+From the repository root:
+
+```sh
+python3 -m http.server 8765 --bind 127.0.0.1
+```
+
+Then visit `http://127.0.0.1:8765/blog/demystifying-cfg/`. The existing Jekyll homepage requires Jekyll to render its Markdown, but this essay is plain HTML and works directly.
+
+## Sources and scientific scope
+
+Content follows the local paper's `main_paper/prelim.tex`, `experiment.tex`, `theory.tex`, `proof_sketch.tex`, `efficiency.tex`, and `appendix/app_exp.tex` as read on December 1, 2026.
+
+- All 18 `{model}-{prompt}-{mode}.webp` assets are panel crops from `figs/vis_gen_v4.pdf`. Rows: Emu3, LlamaGen, Lumina. Prompt groups: oranges, rose. Columns in each group: conditional, finite CFG, difference-only. They were rasterized at 3400 pixels wide and cropped into 544-pixel square panels. These are paper outputs, not newly generated images.
+- `texture.webp`: `figs/low_level_complexity_color_orientation_summary_v7.pdf`.
+- `alignment.webp`: `figs/prefill_summary_l1_v5.pdf`.
+- `wavelet.webp`: `figs/vis-wavelet.pdf`.
+- Opening animation reveals a final paper image in 16×16 display tiles. It is explicitly labeled as an illustration, not a measured token trajectory or partial VQ decode.
+- The theory lab uses 144 tokens, a feature start at position 51 (one-based), a configurable feature length, a supplied initial background token, and explicitly illustrative handcrafted logits. It does not train the theorem's transformer. Both branches evaluate the same prefix for each prediction. The lambda threshold is demonstration-specific. The finite grid illustrates the theorem, not its asymptotic guarantees.
+- At the feature boundary, toy conditional scores are [3, 2], unconditional scores are [3, 0], and guided scores follow `conditional + lambda * (conditional - unconditional)`. Ties select the background. Once the feature is in the prefix, both branches prefer repetition of that feature inside the block. Outside the block, both prefer the background.
+- Empirical generation panels use greedy decoding and the paper's finite guidance scale lambda = 10. Shared-prefix alignment and forced-prefix repetition are separate experiments, clearly distinguished in the text.
+- Attention reuse illustration masks text weights, renormalizes image weights, and applies them to conditional values to approximate the unconditional attention output in selected layers. Reported 25% savings are AR **attention FLOPs**, not end-to-end latency. The DPG-Bench table preserves the reported scores and temperature settings.
+
+## Accessibility and motion
+
+Native keyboard-operable controls, focus indicators, labeled sliders and canvases, text descriptions of generation states, lazy-loaded experimental images, and reduced-motion support. Opening autoplay runs once and stops; it pauses offscreen or while the document is hidden. Theory generation starts manually and pauses at the first-feature boundary. No tracking or backend services.
+
+## Validation
+
+Checked in headless Chrome with Playwright at 1440, 768, 390, and 320px widths: no horizontal overflow, no browser errors, all 18 image variants load, CFG failure/recovery and feature boundary behavior, feature length/color/background changes, playback pause/resume, reuse row sums (1.00 → 0.60 → 1.00), and both DPG-Bench temperature tables. Also checked JavaScript syntax and Git whitespace.

@@ -1,0 +1,235 @@
+'use strict';
+const $ = (id) => document.getElementById(id);
+const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+// The opening uses paper outputs, revealed in raster order; it is not a model trace.
+let heroCount = reducedMotion.matches ? 256 : 0;
+let heroPlaying = !reducedMotion.matches;
+let heroVisible = true;
+const heroMasks = [...document.querySelectorAll('.reveal-mask')].map((mask) => {
+  const cells = Array.from({ length: 256 }, () => document.createElement('i'));
+  mask.append(...cells);
+  return cells;
+});
+function renderHero() {
+  heroMasks.forEach((cells) => cells.forEach((cell, i) => {
+    cell.className = i < heroCount ? 'shown' : i === heroCount ? 'head' : '';
+  }));
+  $('hero-progress').value = heroCount;
+  $('hero-count').textContent = `${heroCount} / 256`;
+  $('hero-play').textContent = heroPlaying ? 'Ⅱ' : heroCount === 256 ? '↺' : '▶';
+  $('hero-play').setAttribute('aria-label', heroPlaying ? 'Pause opening animation' : heroCount === 256 ? 'Replay opening animation' : 'Play opening animation');
+  $('hero-status').textContent = heroCount === 256 ? 'Complete' : heroPlaying ? 'Generating' : 'Paused';
+}
+$('hero-play').addEventListener('click', () => {
+  if (heroCount === 256) { heroCount = 0; heroPlaying = true; }
+  else heroPlaying = !heroPlaying;
+  renderHero();
+});
+$('hero-progress').addEventListener('input', (event) => {
+  heroPlaying = false; heroCount = +event.target.value; renderHero();
+});
+new IntersectionObserver(([entry]) => { heroVisible = entry.isIntersecting; }).observe($('hero-lab'));
+setInterval(() => {
+  if (!heroPlaying || !heroVisible || document.hidden) return;
+  heroCount = Math.min(256, heroCount + 2);
+  if (heroCount === 256) heroPlaying = false;
+  renderHero();
+}, 65);
+renderHero();
+
+let empiricalPrompt = 'oranges';
+function renderEvidence() {
+  const model = $('empirical-model').value;
+  for (const mode of ['conditional', 'cfg', 'difference']) {
+    const img = $(`empirical-${mode}`);
+    img.src = `assets/${model}-${empiricalPrompt}-${mode}.webp`;
+    img.alt = `${$('empirical-model').selectedOptions[0].text}, ${empiricalPrompt} prompt, ${mode === 'cfg' ? 'standard CFG' : mode + '-only'} generation from the paper.`;
+  }
+  $('empirical-prompt').textContent = empiricalPrompt === 'oranges' ? '“A glass bowl filled with oranges on a table.”' : '“An orange-reddish rose in a vase filled with water on top of a table.”';
+  document.querySelectorAll('[data-prompt]').forEach((b) => {
+    b.classList.toggle('active', b.dataset.prompt === empiricalPrompt);
+    b.setAttribute('aria-pressed', String(b.dataset.prompt === empiricalPrompt));
+  });
+}
+$('empirical-model').addEventListener('change', renderEvidence);
+document.querySelectorAll('[data-prompt]').forEach((button) => button.addEventListener('click', () => {
+  empiricalPrompt = button.dataset.prompt; renderEvidence();
+}));
+
+// A finite, explicitly illustrative autoregressive process, not fitted model logits.
+// At each step both branches see the SAME prefix of the trajectory being generated.
+const TOTAL = 144, START = 50, COLS = 12;
+let featureLength = 12, guidance = 1, step = 1, playing = false, boundaryPaused = false;
+let background = '#6295b5', feature = '#f3a363', theoryVisible = false;
+const featureColors = { orange: '#f3a363', pink: '#e88ba5', mint: '#8bcab1' };
+const backgroundColors = { blue: '#6295b5', slate: '#818da5' };
+function targetSequence() {
+  return Array.from({ length: TOTAL }, (_, i) => i >= START && i < START + featureLength ? 1 : 0);
+}
+function nextScores(prefix) {
+  const position = prefix.length;
+  if (position === START) return { conditional: [3, 2], unconditional: [3, 0] };
+  if (position > START && position < START + featureLength) {
+    const hasFeature = prefix.slice(START).includes(1);
+    return hasFeature ? { conditional: [1, 4], unconditional: [1, 4] } : { conditional: [4, 0.4], unconditional: [4, 0.4] };
+  }
+  return { conditional: [4, 0.4], unconditional: [4, 0.4] };
+}
+function guidedScores(scores, lambda) {
+  return scores.conditional.map((score, i) => score + lambda * (score - scores.unconditional[i]));
+}
+function generate(lambda) {
+  const sequence = [0];
+  while (sequence.length < TOTAL) {
+    const values = guidedScores(nextScores(sequence), lambda);
+    // A tie deterministically selects background. The threshold is demo-specific.
+    sequence.push(values[1] > values[0] ? 1 : 0);
+  }
+  return sequence;
+}
+function drawGrid(id, sequence, count, isTarget = false) {
+  const canvas = $(id), ctx = canvas.getContext('2d'), size = canvas.width / COLS;
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  for (let i = 0; i < TOTAL; i++) {
+    const x = (i % COLS) * size, y = Math.floor(i / COLS) * size;
+    const shown = isTarget || i < count;
+    ctx.fillStyle = shown ? sequence[i] ? feature : background : '#243943';
+    ctx.globalAlpha = isTarget ? 0.84 : 1;
+    ctx.fillRect(x + 2, y + 2, size - 4, size - 4);
+    ctx.globalAlpha = 1;
+    if (i >= START && i < START + featureLength && !shown) {
+      ctx.strokeStyle = '#a9815a88';ctx.lineWidth = 1.5;ctx.setLineDash([4, 4]);
+      ctx.strokeRect(x + 4, y + 4, size - 8, size - 8);ctx.setLineDash([]);
+    }
+    if (i === count - 1) {
+      ctx.strokeStyle = '#fff8dc';ctx.lineWidth = 3;
+      ctx.strokeRect(x + 3, y + 3, size - 6, size - 6);
+    }
+    if (isTarget && (i === START || i === START + featureLength - 1)) {
+      ctx.fillStyle = '#17252b';ctx.font = 'bold 17px system-ui';ctx.textAlign = 'center';ctx.textBaseline = 'middle';ctx.fillText(String(i + 1), x + size / 2, y + size / 2);
+    }
+  }
+}
+function drawSequence(sequence) {
+  const canvas = $('sequence-strip'), ctx = canvas.getContext('2d'), w = canvas.width / TOTAL;
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  for (let i = 0; i < TOTAL; i++) {
+    ctx.fillStyle = i < step ? sequence[i] ? feature : background : '#2a404a';
+    ctx.fillRect(i * w + 1, 8, w - 2, 30);
+    if (i === step - 1) { ctx.fillStyle = '#fff8dc';ctx.fillRect(i * w, 0, w, 4); }
+    if (i >= START && i < START + featureLength) { ctx.fillStyle = feature;ctx.globalAlpha = .5;ctx.fillRect(i * w, 43, w, 3);ctx.globalAlpha = 1; }
+  }
+}
+function phaseInfo(sequence) {
+  if (step === TOTAL) return ['COMPLETE', 'One boundary changes the whole image.', sequence.every((v, i) => v === targetSequence()[i]) ? 'Your sequence matches the target exactly. Guidance introduced the first feature; repetition then completed the block.' : 'The feature never entered the prefix. The result repeats the background. Return to the first-feature decision and increase guidance.'];
+  if (step < START) return ['BEFORE THE FEATURE', 'Repetition is useful here.', 'The prefix contains background tokens. Continuing the background is exactly the right thing to do.'];
+  if (step === START) return ['THE FIRST FEATURE · TOKEN 51', 'A small difference changes the winner.', 'Both branches rank background first. But only the conditional branch gives the requested feature a stronger score. Increase λ to make that difference count.'];
+  if (step < START + featureLength) return sequence[START] === 1 ? ['INSIDE THE FEATURE', 'Now repetition works in our favor.', 'The first feature is already in the prefix. Both branches can attend to it and repeat it. Guidance no longer needs to change the winner here.'] : ['INSIDE THE FEATURE', 'The missing first token matters.', 'There is no feature token in the generated prefix to repeat. In this illustration, the missed transition leaves generation repeating the background.'];
+  return ['AFTER THE FEATURE', 'Back to the background.', 'Outside the feature interval, attention returns to an almost uniform pattern in the theory. Background dominates again, ending the feature block.'];
+}
+function renderScores(sequence) {
+  const prefix = sequence.slice(0, Math.min(step, TOTAL - 1));
+  const scores = nextScores(prefix);
+  const difference = scores.conditional.map((n, i) => n - scores.unconditional[i]);
+  const guided = guidedScores(scores, guidance);
+  const rows = [['Conditional', scores.conditional], ['Unconditional', scores.unconditional], ['Difference', difference], ['Guided', guided]];
+  $('score-bars').replaceChildren();
+  rows.forEach(([name, values]) => {
+    const row = document.createElement('div');row.className = 'score-group';
+    const label = document.createElement('span');label.textContent = name;row.append(label);
+    const stack = document.createElement('div');stack.className = 'bar-stack';
+    values.forEach((value, i) => {
+      const line = document.createElement('div');line.className = 'bar-line';
+      const fill = document.createElement('span');fill.className = 'bar-fill' + (i ? ' feature' : '');fill.style.width = `${value / 6 * 85}%`;
+      const number = document.createElement('b');number.textContent = value.toFixed(1);
+      line.append(fill, number);stack.append(line);
+    });
+    row.append(stack);$('score-bars').append(row);
+  });
+  $('score-title').textContent = step === TOTAL ? 'Final prediction (token 144)' : `Scores for token ${step + 1}`;
+  $('decision-verdict').textContent = step === TOTAL ? 'Sequence complete · replay or inspect a boundary' : `Next token → ${guided[1] > guided[0] ? 'feature' : 'background'}${guided[1] === guided[0] ? ' (tie: background wins in this demo)' : ''}`;
+}
+function renderTheory() {
+  const target = targetSequence(), plain = generate(0), guided = generate(guidance);
+  document.documentElement.style.setProperty('--background', background);
+  document.documentElement.style.setProperty('--feature', feature);
+  drawGrid('target-grid', target, step, true);drawGrid('plain-grid', plain, step);drawGrid('guided-grid', guided, step);drawSequence(guided);
+  $('target-grid').setAttribute('aria-label', `Target: ${$('feature-select').selectedOptions[0].text} at positions 51 through ${START + featureLength}, with ${$('background-select').selectedOptions[0].text}.`);
+  const match = guided.every((token, i) => token === target[i]);
+  $('guided-grid').setAttribute('aria-label', `${step} of 144 tokens generated at guidance ${guidance.toFixed(1)}. ${step > START ? guided[START] ? 'Feature introduced.' : 'Feature boundary missed.' : 'Background prefix.'}`);
+  $('plain-grid').setAttribute('aria-label', `${step} of 144 conditional-only tokens, all background.`);
+  $('theory-progress').value = step;$('theory-count').textContent = `${step} / 144`;$('sequence-label').textContent = `${step} / 144 tokens`;
+  $('guided-lambda').textContent = $('guidance-value').textContent = `λ = ${guidance.toFixed(1)}`;
+  $('target-range').textContent = `positions 51–${START + featureLength}`;$('length-value').textContent = featureLength;
+  $('theory-play').textContent = playing ? 'Ⅱ Pause' : step === TOTAL ? '↺ Replay' : '▶ Play';
+  $('theory-step').disabled = step === TOTAL;
+  $('plain-result').textContent = step === TOTAL ? 'Incorrect · the feature is missing' : 'Repeating the background';
+  $('guided-result').textContent = step === TOTAL ? match ? 'Correct · exact target recovered' : 'Incorrect · the feature is missing' : step <= START ? 'Waiting for the feature boundary' : guided[START] ? 'Feature introduced · continuing' : 'Missed the feature · repeating';
+  const info = phaseInfo(guided);$('phase-label').textContent = info[0];$('phase-title').textContent = info[1];$('phase-copy').textContent = info[2];
+  const phase = step < START ? 0 : step === START ? 1 : step < START + featureLength ? 2 : 3;
+  document.querySelectorAll('[data-step]').forEach((button, i) => { button.classList.toggle('active', i === phase);button.setAttribute('aria-pressed', String(i === phase)); });
+  renderScores(guided);
+}
+function jumpTo(position) { playing = false;step = position;boundaryPaused = position >= START;renderTheory(); }
+$('theory-play').addEventListener('click', () => { if (step === TOTAL) {step = 1;boundaryPaused = false;} playing = !playing;renderTheory(); });
+$('theory-step').addEventListener('click', () => jumpTo(Math.min(TOTAL, step + 1)));
+$('theory-reset').addEventListener('click', () => { boundaryPaused = false;jumpTo(1); });
+$('theory-progress').addEventListener('input', (event) => jumpTo(+event.target.value));
+$('show-boundary').addEventListener('click', () => jumpTo(START));
+document.querySelectorAll('[data-step]').forEach((button) => button.addEventListener('click', () => jumpTo(button.dataset.step === 'end' ? START + featureLength : +button.dataset.step)));
+$('guidance').addEventListener('input', (event) => { guidance = +event.target.value;playing = false;renderTheory(); });
+$('feature-length').addEventListener('input', (event) => {featureLength = +event.target.value;playing = false;renderTheory();});
+$('feature-select').addEventListener('change', (event) => {feature = featureColors[event.target.value];renderTheory();});
+$('background-select').addEventListener('change', (event) => {background = backgroundColors[event.target.value];renderTheory();});
+new IntersectionObserver(([entry]) => {theoryVisible = entry.isIntersecting;}).observe($('theory-lab'));
+setInterval(() => {
+  if (!playing || !theoryVisible || document.hidden) return;
+  step = Math.min(TOTAL, step + 1);
+  if (step === START && !boundaryPaused) {playing = false;boundaryPaused = true;}
+  if (step === TOTAL) playing = false;
+  renderTheory();
+}, 100);
+renderTheory();
+
+const weights = [0.18, 0.22, 0.08, 0.12, 0.16, 0.10, 0.09, 0.05];
+const visualMass = weights.slice(2).reduce((a, b) => a + b, 0);
+let reuseStage = 0, reuseTimer = null;
+const attentionCells = weights.map((_, i) => {
+  const cell = document.createElement('div');cell.className = 'attention-cell' + (i < 2 ? ' text-cell' : '');
+  const value = document.createElement('b'), box = document.createElement('div'), fill = document.createElement('div'), label = document.createElement('small');
+  box.className = 'weight-box';fill.className = 'weight-fill';box.append(fill);label.textContent = i < 2 ? `text ${i + 1}` : `visual ${i - 1}`;
+  cell.append(value, box, label);$('attention-row').append(cell);return {value, fill};
+});
+function renderReuse() {
+  const values = weights.map((n, i) => reuseStage === 0 ? n : i < 2 ? 0 : reuseStage === 1 ? n : n / visualMass);
+  attentionCells.forEach((cell, i) => {cell.value.textContent = values[i].toFixed(2);cell.fill.style.height = `${values[i] / .3 * 100}%`;});
+  $('reuse-sum').textContent = `Sum = ${values.reduce((a, b) => a + b, 0).toFixed(2)}`;
+  $('reuse-equation').textContent = ['Aᶜ', 'mask(Aᶜ)', 'Aʳᵉᵘˢᵉ Vᶜ ≈ Oᵘ'][reuseStage];
+  $('reuse-explanation').textContent = ['The conditional row attends to both text tokens and previously generated visual tokens.', 'Set the text entries to zero. The remaining visual weights sum to 0.60, so they do not yet form a normalized attention row.', 'Divide each visual weight by 0.60. Apply the renormalized weights to conditional value vectors to approximate the unconditional attention output.'][reuseStage];
+  document.querySelectorAll('[data-reuse]').forEach((b) => {b.classList.toggle('active', +b.dataset.reuse === reuseStage);b.setAttribute('aria-pressed', String(+b.dataset.reuse === reuseStage));});
+}
+function stopReuse() { clearInterval(reuseTimer);reuseTimer = null;$('reuse-play').textContent = '▶ Animate reuse'; }
+document.querySelectorAll('[data-reuse]').forEach((b) => b.addEventListener('click', () => {stopReuse();reuseStage = +b.dataset.reuse;renderReuse();}));
+$('reuse-play').addEventListener('click', () => {
+  if (reuseTimer) {stopReuse();return;}
+  reuseStage = 0;renderReuse();$('reuse-play').textContent = 'Ⅱ Pause';
+  reuseTimer = setInterval(() => {reuseStage++;renderReuse();if (reuseStage === 2) stopReuse();}, 1500);
+});
+renderReuse();
+const results = { '0': [['Emu3', 76.7, 74.7], ['Janus-Pro 7B', 83.3, 82.3], ['Lumina-GPT 2.0', 52.3, 52.2]], '1': [['Emu3', 80.6, 80.4], ['Janus-Pro 7B', 84.1, 82.0], ['Lumina-GPT 2.0', 84.3, 83.7]] };
+function renderResults() {
+  $('results-body').replaceChildren(...results[$('results-temperature').value].map((row) => {
+    const tr = document.createElement('tr');row.forEach((value) => {const td = document.createElement('td');td.textContent = typeof value === 'number' ? value.toFixed(1) : value;tr.append(td);});return tr;
+  }));
+}
+$('results-temperature').addEventListener('change', renderResults);renderResults();
+const sections = [...document.querySelectorAll('section.chapter')];
+const navLinks = [...document.querySelectorAll('.chapter-nav a')];
+function updateNav() {
+  let current = sections[0].id;
+  sections.forEach((section) => {if (section.getBoundingClientRect().top < window.innerHeight * .4) current = section.id;});
+  navLinks.forEach((link) => {const active = link.hash === `#${current}`;link.classList.toggle('current', active);if (active) link.setAttribute('aria-current', 'location');else link.removeAttribute('aria-current');});
+}
+window.addEventListener('scroll', updateNav, {passive: true});updateNav();
+reducedMotion.addEventListener('change', (event) => {if (event.matches) {heroPlaying = false;heroCount = 256;playing = false;stopReuse();renderHero();renderTheory();}});

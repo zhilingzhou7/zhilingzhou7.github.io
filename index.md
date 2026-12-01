@@ -39,6 +39,7 @@ title: Home
         Mechanistic Interpretability Workshop at ICML 2026</p>
       <div class="pub-links">
         <a href="papers/Classifier_Free_Guidance_Neurips.pdf">Paper</a>
+        <a href="blog/demystifying-cfg/">Interactive Blog</a>
       </div>
     </div>
   </article>
