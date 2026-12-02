@@ -38,24 +38,17 @@ setInterval(() => {
 }, 65);
 renderHero();
 
-let empiricalPrompt = 'oranges';
-function renderEvidence() {
-  const model = $('empirical-model').value;
-  for (const mode of ['conditional', 'cfg', 'difference']) {
-    const img = $(`empirical-${mode}`);
-    img.src = `assets/${model}-${empiricalPrompt}-${mode}.webp`;
-    img.alt = `${$('empirical-model').selectedOptions[0].text}, ${empiricalPrompt} prompt, ${mode === 'cfg' ? 'standard CFG' : mode + '-only'} generation from the paper.`;
-  }
-  $('empirical-prompt').textContent = empiricalPrompt === 'oranges' ? '“A glass bowl filled with oranges on a table.”' : '“An orange-reddish rose in a vase filled with water on top of a table.”';
-  document.querySelectorAll('[data-prompt]').forEach((b) => {
-    b.classList.toggle('active', b.dataset.prompt === empiricalPrompt);
-    b.setAttribute('aria-pressed', String(b.dataset.prompt === empiricalPrompt));
-  });
-}
-$('empirical-model').addEventListener('change', renderEvidence);
-document.querySelectorAll('[data-prompt]').forEach((button) => button.addEventListener('click', () => {
-  empiricalPrompt = button.dataset.prompt; renderEvidence();
+// Preserve complete paper figures; the dialog provides a readable full-size view.
+const figureDialog = $('figure-dialog');
+document.querySelectorAll('[data-figure]').forEach((button) => button.addEventListener('click', () => {
+  const original = button.querySelector('img');
+  $('figure-expanded').src = original.src;
+  $('figure-expanded').alt = original.alt;
+  $('figure-dialog-title').textContent = original.alt;
+  figureDialog.showModal();
 }));
+$('figure-close').addEventListener('click', () => figureDialog.close());
+figureDialog.addEventListener('click', (event) => { if (event.target === figureDialog) figureDialog.close(); });
 
 // A finite, explicitly illustrative autoregressive process, not fitted model logits.
 // At each step both branches see the SAME prefix of the trajectory being generated.
@@ -194,7 +187,7 @@ renderTheory();
 
 const weights = [0.18, 0.22, 0.08, 0.12, 0.16, 0.10, 0.09, 0.05];
 const visualMass = weights.slice(2).reduce((a, b) => a + b, 0);
-let reuseStage = 0, reuseTimer = null;
+let reuseStage = 0, reuseTimer = null, reuseVisible = false, reuseStarted = false;
 const attentionCells = weights.map((_, i) => {
   const cell = document.createElement('div');cell.className = 'attention-cell' + (i < 2 ? ' text-cell' : '');
   const value = document.createElement('b'), box = document.createElement('div'), fill = document.createElement('div'), label = document.createElement('small');
@@ -205,17 +198,43 @@ function renderReuse() {
   const values = weights.map((n, i) => reuseStage === 0 ? n : i < 2 ? 0 : reuseStage === 1 ? n : n / visualMass);
   attentionCells.forEach((cell, i) => {cell.value.textContent = values[i].toFixed(2);cell.fill.style.height = `${values[i] / .3 * 100}%`;});
   $('reuse-sum').textContent = `Sum = ${values.reduce((a, b) => a + b, 0).toFixed(2)}`;
-  $('reuse-equation').textContent = ['Aᶜ', 'mask(Aᶜ)', 'Aʳᵉᵘˢᵉ Vᶜ ≈ Oᵘ'][reuseStage];
-  $('reuse-explanation').textContent = ['The conditional row attends to both text tokens and previously generated visual tokens.', 'Set the text entries to zero. The remaining visual weights sum to 0.60, so they do not yet form a normalized attention row.', 'Divide each visual weight by 0.60. Apply the renormalized weights to conditional value vectors to approximate the unconditional attention output.'][reuseStage];
+  $('reuse-equation').textContent = ['Aᶜ', 'mask(Aᶜ)', 'Aʳᵉᵘˢᵉ = mask(Aᶜ) / 0.60', 'Oʳᵉᵘˢᵉ = Aʳᵉᵘˢᵉ Vᶜ', 'Oʳᵉᵘˢᵉ ≈ Oᵘ'][reuseStage];
+  $('reuse-explanation').textContent = [
+    'Compute the conditional attention weights Aᶜ and conditional value vectors Vᶜ. Keep them available for reuse. Orange entries attend to text; green entries attend to visual tokens.',
+    'Mask out the text-token keys: their weights become zero. The visual weights remain unchanged, but now sum to only 0.60.',
+    'Normalize over visual keys only. Dividing every remaining weight by 0.60 restores a row sum of 1. This gives the reused attention weights Aʳᵉᵘˢᵉ.',
+    'Multiply the reused weights by the conditional value vectors Vᶜ. This weighted sum produces the reusable attention output, without computing a fresh unconditional attention row.',
+    'Pass that output into the unconditional branch at this selected layer. It replaces the standard unconditional attention computation here; the rest of the branch continues to produce approximate unconditional logits for CFG.'
+  ][reuseStage];
+  $('reuse-lab').dataset.stage = reuseStage;
+  $('flow-weight-label').textContent = ['Conditional weights Aᶜ', 'Text weights → zero', 'Reused weights Aʳᵉᵘˢᵉ', 'Reused weights Aʳᵉᵘˢᵉ', 'Reused weights Aʳᵉᵘˢᵉ'][reuseStage];
+  $('flow-skip-label').textContent = reuseStage === 4 ? 'bypassed in this layer' : 'standard CFG computation';
   document.querySelectorAll('[data-reuse]').forEach((b) => {b.classList.toggle('active', +b.dataset.reuse === reuseStage);b.setAttribute('aria-pressed', String(+b.dataset.reuse === reuseStage));});
 }
-function stopReuse() { clearInterval(reuseTimer);reuseTimer = null;$('reuse-play').textContent = '▶ Animate reuse'; }
-document.querySelectorAll('[data-reuse]').forEach((b) => b.addEventListener('click', () => {stopReuse();reuseStage = +b.dataset.reuse;renderReuse();}));
-$('reuse-play').addEventListener('click', () => {
-  if (reuseTimer) {stopReuse();return;}
-  reuseStage = 0;renderReuse();$('reuse-play').textContent = 'Ⅱ Pause';
-  reuseTimer = setInterval(() => {reuseStage++;renderReuse();if (reuseStage === 2) stopReuse();}, 1500);
-});
+function stopReuse() {
+  clearInterval(reuseTimer); reuseTimer = null;
+  $('reuse-lab').classList.remove('is-playing');
+  $('reuse-play').textContent = reuseStage === 4 ? '↺ Replay animation' : '▶ Play animation';
+}
+function startReuse() {
+  reuseStarted = true;
+  if (reuseStage === 4) reuseStage = 0;
+  renderReuse(); $('reuse-lab').classList.add('is-playing');
+  $('reuse-play').textContent = 'Ⅱ Pause';
+  reuseTimer = setInterval(() => {
+    if (!reuseVisible || document.hidden) return;
+    if (reuseStage === 4) { stopReuse(); return; }
+    reuseStage++; renderReuse();
+  }, 2200);
+}
+document.querySelectorAll('[data-reuse]').forEach((b) => b.addEventListener('click', () => {
+  reuseStarted = true; stopReuse(); reuseStage = +b.dataset.reuse; renderReuse(); stopReuse();
+}));
+$('reuse-play').addEventListener('click', () => { if (reuseTimer) stopReuse(); else startReuse(); });
+new IntersectionObserver(([entry]) => {
+  reuseVisible = entry.isIntersecting;
+  if (reuseVisible && !reuseStarted && !reducedMotion.matches) startReuse();
+}, {threshold: 0.3}).observe($('reuse-lab'));
 renderReuse();
 const results = { '0': [['Emu3', 76.7, 74.7], ['Janus-Pro 7B', 83.3, 82.3], ['Lumina-GPT 2.0', 52.3, 52.2]], '1': [['Emu3', 80.6, 80.4], ['Janus-Pro 7B', 84.1, 82.0], ['Lumina-GPT 2.0', 84.3, 83.7]] };
 function renderResults() {

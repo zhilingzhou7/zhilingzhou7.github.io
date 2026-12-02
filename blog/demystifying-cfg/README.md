@@ -12,13 +12,29 @@ python3 -m http.server 8765 --bind 127.0.0.1
 
 Then visit `http://127.0.0.1:8765/blog/demystifying-cfg/`. The existing Jekyll homepage requires Jekyll to render its Markdown, but this essay is plain HTML and works directly.
 
+A self-contained preview can also be generated without a server:
+
+```sh
+python3 blog/demystifying-cfg/build_preview.py /tmp/cfg-preview.html
+```
+
+Open the resulting HTML in a browser. Images, figure PDFs (download links), CSS, and JavaScript are embedded. It uses system fonts offline. Links to the full paper and homepage still require the internet.
+
 ## Sources and scientific scope
 
 Content follows the local paper's `main_paper/prelim.tex`, `experiment.tex`, `theory.tex`, `proof_sketch.tex`, `efficiency.tex`, and `appendix/app_exp.tex` as read on December 1, 2026.
 
 - All 18 `{model}-{prompt}-{mode}.webp` assets are panel crops from `figs/vis_gen_v4.pdf`. Rows: Emu3, LlamaGen, Lumina. Prompt groups: oranges, rose. Columns in each group: conditional, finite CFG, difference-only. They were rasterized at 3400 pixels wide and cropped into 544-pixel square panels. These are paper outputs, not newly generated images.
-- `texture.webp`: `figs/low_level_complexity_color_orientation_summary_v7.pdf`.
-- `alignment.webp`: `figs/prefill_summary_l1_v5.pdf`.
+- Legacy `texture.webp`: `figs/low_level_complexity_color_orientation_summary_v7.pdf`.
+- Legacy `alignment.webp`: `figs/prefill_summary_l1_v5.pdf`.
+- The empirical section now shows seven complete, uncropped figures in `assets/originals/`, with exact original PDFs and full-size zoom:
+  - `generation`: `vis_gen_v4.pdf`.
+  - `texture`: `low_level_complexity_color_orientation_summary_v7.pdf`.
+  - `shared-prefix`: `vis_cond_uncond_v4.pdf`.
+  - `logit-alignment`: `prefill_summary_l1_v5.pdf`.
+  - `pixel-alignment`: `prefill_summary_relative_l2_v5.pdf`.
+  - `repeat-unconditional`: `heatmap_uncond_lumina.pdf`.
+  - `repeat-conditional`: `heatmap_cond_lumina.pdf`.
 - `wavelet.webp`: `figs/vis-wavelet.pdf`.
 - Opening animation reveals a final paper image in 16×16 display tiles. It is explicitly labeled as an illustration, not a measured token trajectory or partial VQ decode.
 - The theory lab uses 144 tokens, a feature start at position 51 (one-based), a configurable feature length, a supplied initial background token, and explicitly illustrative handcrafted logits. It does not train the theorem's transformer. Both branches evaluate the same prefix for each prediction. The lambda threshold is demonstration-specific. The finite grid illustrates the theorem, not its asymptotic guarantees.
@@ -28,8 +44,10 @@ Content follows the local paper's `main_paper/prelim.tex`, `experiment.tex`, `th
 
 ## Accessibility and motion
 
-Native keyboard-operable controls, focus indicators, labeled sliders and canvases, text descriptions of generation states, lazy-loaded experimental images, and reduced-motion support. Opening autoplay runs once and stops; it pauses offscreen or while the document is hidden. Theory generation starts manually and pauses at the first-feature boundary. No tracking or backend services.
+Native keyboard-operable controls, focus indicators, labeled sliders and canvases, text descriptions of generation states, lazy-loaded experimental images, and reduced-motion support. Opening autoplay runs once and stops; it pauses offscreen or while the document is hidden. Theory generation starts manually and pauses at the first-feature boundary. AttnReuse plays once when it enters view (except with reduced motion), offers pause/resume and five stage buttons, and shows the output crossing from the conditional branch into the unconditional branch. No tracking or backend services.
 
 ## Validation
 
 Checked in headless Chrome with Playwright at 1440, 768, 390, and 320px widths: no horizontal overflow, no browser errors, all 18 image variants load, CFG failure/recovery and feature boundary behavior, feature length/color/background changes, playback pause/resume, reuse row sums (1.00 → 0.60 → 1.00), and both DPG-Bench temperature tables. Also checked JavaScript syntax and Git whitespace.
+
+The revision was checked at the same four viewport widths: all seven original figures and PDFs, modal zoom and Escape dismissal, the five reuse stages, pause/resume, and the offline artifact with browser networking disabled.
