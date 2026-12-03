@@ -53,10 +53,9 @@ figureDialog.addEventListener('click', (event) => { if (event.target === figureD
 // A finite, explicitly illustrative autoregressive process, not fitted model logits.
 // At each step both branches see the SAME prefix of the trajectory being generated.
 const TOTAL = 144, START = 50, COLS = 12;
-let featureLength = 12, guidance = 1, step = 1, playing = false, boundaryPaused = false;
-let background = '#6295b5', feature = '#f3a363', theoryVisible = false;
-const featureColors = { orange: '#f3a363', pink: '#e88ba5', mint: '#8bcab1' };
-const backgroundColors = { blue: '#6295b5', slate: '#818da5' };
+let featureLength = 12, guidance = 1, step = 1, playing = false;
+const background = '#779b9e', feature = '#dfad80';
+let theoryVisible = false, theoryFrame = null, previousFrameTime = null, frameElapsed = 0;
 function targetSequence() {
   return Array.from({ length: TOTAL }, (_, i) => i >= START && i < START + featureLength ? 1 : 0);
 }
@@ -117,30 +116,33 @@ function drawSequence(sequence) {
 function phaseInfo(sequence) {
   if (step === TOTAL) return ['COMPLETE', 'One boundary changes the whole image.', sequence.every((v, i) => v === targetSequence()[i]) ? 'Your sequence matches the target exactly. Guidance introduced the first feature; repetition then completed the block.' : 'The feature never entered the prefix. The result repeats the background. Return to the first-feature decision and increase guidance.'];
   if (step < START) return ['BEFORE THE FEATURE', 'Repetition is useful here.', 'The prefix contains background tokens. Continuing the background is exactly the right thing to do.'];
-  if (step === START) return ['THE FIRST FEATURE · TOKEN 51', 'A small difference changes the winner.', 'Both branches rank background first. But only the conditional branch gives the requested feature a stronger score. Increase λ to make that difference count.'];
+  if (step === START) return ['THE FIRST FEATURE · TOKEN 51', 'A small difference changes the winner.', 'Both branches rank background first. But only the conditional branch gives the requested feature a stronger logit. Increase λ to make that difference count.'];
   if (step < START + featureLength) return sequence[START] === 1 ? ['INSIDE THE FEATURE', 'Now repetition works in our favor.', 'The first feature is already in the prefix. Both branches can attend to it and repeat it. Guidance no longer needs to change the winner here.'] : ['INSIDE THE FEATURE', 'The missing first token matters.', 'There is no feature token in the generated prefix to repeat. In this illustration, the missed transition leaves generation repeating the background.'];
   return ['AFTER THE FEATURE', 'Back to the background.', 'Outside the feature interval, attention returns to an almost uniform pattern in the theory. Background dominates again, ending the feature block.'];
 }
-function renderScores(sequence) {
-  const prefix = sequence.slice(0, Math.min(step, TOTAL - 1));
-  const scores = nextScores(prefix);
-  const difference = scores.conditional.map((n, i) => n - scores.unconditional[i]);
-  const guided = guidedScores(scores, guidance);
-  const rows = [['Conditional', scores.conditional], ['Unconditional', scores.unconditional], ['Difference', difference], ['Guided', guided]];
-  $('score-bars').replaceChildren();
-  rows.forEach(([name, values]) => {
-    const row = document.createElement('div');row.className = 'score-group';
-    const label = document.createElement('span');label.textContent = name;row.append(label);
-    const stack = document.createElement('div');stack.className = 'bar-stack';
-    values.forEach((value, i) => {
-      const line = document.createElement('div');line.className = 'bar-line';
-      const fill = document.createElement('span');fill.className = 'bar-fill' + (i ? ' feature' : '');fill.style.width = `${value / 6 * 85}%`;
-      const number = document.createElement('b');number.textContent = value.toFixed(1);
-      line.append(fill, number);stack.append(line);
-    });
-    row.append(stack);$('score-bars').append(row);
+// Keep the same bar elements between steps so width transitions remain continuous.
+const logitRows = ['Conditional logits', 'Unconditional logits', 'Logit difference', 'Guided logits'].map((name) => {
+  const row = document.createElement('div'); row.className = 'score-group';
+  const label = document.createElement('span'); label.textContent = name;
+  const stack = document.createElement('div'); stack.className = 'bar-stack';
+  const bars = [0, 1].map((isFeature) => {
+    const line = document.createElement('div'); line.className = 'bar-line';
+    const fill = document.createElement('span'); fill.className = 'bar-fill' + (isFeature ? ' feature' : '');
+    line.append(fill); stack.append(line); return fill;
   });
-  $('score-title').textContent = step === TOTAL ? 'Final prediction (token 144)' : `Scores for token ${step + 1}`;
+  row.append(label, stack); $('score-bars').append(row); return { row, bars };
+});
+function renderLogits(sequence) {
+  const prefix = sequence.slice(0, Math.min(step, TOTAL - 1));
+  const logits = nextScores(prefix);
+  const difference = logits.conditional.map((n, i) => n - logits.unconditional[i]);
+  const guided = guidedScores(logits, guidance);
+  [logits.conditional, logits.unconditional, difference, guided].forEach((values, rowIndex) => {
+    logitRows[rowIndex].bars.forEach((bar, i) => { bar.style.width = `${values[i] / 6 * 95}%`; });
+    const ranking = values[0] === values[1] ? 'equal' : values[1] > values[0] ? 'feature higher' : 'background higher';
+    logitRows[rowIndex].row.setAttribute('aria-label', `${logitRows[rowIndex].row.firstChild.textContent}: ${ranking}`);
+  });
+  $('score-title').textContent = step === TOTAL ? 'Final-token logits' : 'Next-token logits';
   $('decision-verdict').textContent = step === TOTAL ? 'Sequence complete · replay or inspect a boundary' : `Next token → ${guided[1] > guided[0] ? 'feature' : 'background'}${guided[1] === guided[0] ? ' (tie: background wins in this demo)' : ''}`;
 }
 function renderTheory() {
@@ -148,7 +150,7 @@ function renderTheory() {
   document.documentElement.style.setProperty('--background', background);
   document.documentElement.style.setProperty('--feature', feature);
   drawGrid('target-grid', target, step, true);drawGrid('plain-grid', plain, step);drawGrid('guided-grid', guided, step);drawSequence(guided);
-  $('target-grid').setAttribute('aria-label', `Target: ${$('feature-select').selectedOptions[0].text} at positions 51 through ${START + featureLength}, with ${$('background-select').selectedOptions[0].text}.`);
+  $('target-grid').setAttribute('aria-label', `Target: a warm sand feature at positions 51 through ${START + featureLength}, on a muted teal background.`);
   const match = guided.every((token, i) => token === target[i]);
   $('guided-grid').setAttribute('aria-label', `${step} of 144 tokens generated at guidance ${guidance.toFixed(1)}. ${step > START ? guided[START] ? 'Feature introduced.' : 'Feature boundary missed.' : 'Background prefix.'}`);
   $('plain-grid').setAttribute('aria-label', `${step} of 144 conditional-only tokens, all background.`);
@@ -162,27 +164,41 @@ function renderTheory() {
   const info = phaseInfo(guided);$('phase-label').textContent = info[0];$('phase-title').textContent = info[1];$('phase-copy').textContent = info[2];
   const phase = step < START ? 0 : step === START ? 1 : step < START + featureLength ? 2 : 3;
   document.querySelectorAll('[data-step]').forEach((button, i) => { button.classList.toggle('active', i === phase);button.setAttribute('aria-pressed', String(i === phase)); });
-  renderScores(guided);
+  renderLogits(guided);
 }
-function jumpTo(position) { playing = false;step = position;boundaryPaused = position >= START;renderTheory(); }
-$('theory-play').addEventListener('click', () => { if (step === TOTAL) {step = 1;boundaryPaused = false;} playing = !playing;renderTheory(); });
+function setTheoryPlaying(value) {
+  playing = value; previousFrameTime = null; frameElapsed = 0;
+  if (theoryFrame !== null) cancelAnimationFrame(theoryFrame);
+  theoryFrame = playing ? requestAnimationFrame(advanceTheory) : null;
+}
+function jumpTo(position) { setTheoryPlaying(false); step = position; renderTheory(); }
+$('theory-play').addEventListener('click', () => {
+  if (step === TOTAL) step = 1;
+  setTheoryPlaying(!playing); renderTheory();
+});
 $('theory-step').addEventListener('click', () => jumpTo(Math.min(TOTAL, step + 1)));
-$('theory-reset').addEventListener('click', () => { boundaryPaused = false;jumpTo(1); });
+$('theory-reset').addEventListener('click', () => jumpTo(1));
 $('theory-progress').addEventListener('input', (event) => jumpTo(+event.target.value));
 $('show-boundary').addEventListener('click', () => jumpTo(START));
 document.querySelectorAll('[data-step]').forEach((button) => button.addEventListener('click', () => jumpTo(button.dataset.step === 'end' ? START + featureLength : +button.dataset.step)));
-$('guidance').addEventListener('input', (event) => { guidance = +event.target.value;playing = false;renderTheory(); });
-$('feature-length').addEventListener('input', (event) => {featureLength = +event.target.value;playing = false;renderTheory();});
-$('feature-select').addEventListener('change', (event) => {feature = featureColors[event.target.value];renderTheory();});
-$('background-select').addEventListener('change', (event) => {background = backgroundColors[event.target.value];renderTheory();});
-new IntersectionObserver(([entry]) => {theoryVisible = entry.isIntersecting;}).observe($('theory-lab'));
-setInterval(() => {
-  if (!playing || !theoryVisible || document.hidden) return;
-  step = Math.min(TOTAL, step + 1);
-  if (step === START && !boundaryPaused) {playing = false;boundaryPaused = true;}
-  if (step === TOTAL) playing = false;
-  renderTheory();
-}, 100);
+$('guidance').addEventListener('input', (event) => { guidance = +event.target.value; renderTheory(); });
+$('feature-length').addEventListener('input', (event) => { featureLength = +event.target.value; renderTheory(); });
+new IntersectionObserver(([entry]) => { theoryVisible = entry.isIntersecting; }).observe($('theory-lab'));
+function advanceTheory(timestamp) {
+  if (!playing) { theoryFrame = null; return; }
+  if (!theoryVisible || document.hidden) { previousFrameTime = null; frameElapsed = 0; }
+  else {
+    if (previousFrameTime !== null) frameElapsed += Math.min(timestamp - previousFrameTime, 180);
+    previousFrameTime = timestamp;
+    if (frameElapsed >= 90) {
+      const advance = Math.floor(frameElapsed / 90); frameElapsed %= 90;
+      step = Math.min(TOTAL, step + advance);
+      if (step === TOTAL) playing = false;
+      renderTheory();
+    }
+  }
+  theoryFrame = playing ? requestAnimationFrame(advanceTheory) : null;
+}
 renderTheory();
 
 const weights = [0.18, 0.22, 0.08, 0.12, 0.16, 0.10, 0.09, 0.05];
@@ -251,4 +267,4 @@ function updateNav() {
   navLinks.forEach((link) => {const active = link.hash === `#${current}`;link.classList.toggle('current', active);if (active) link.setAttribute('aria-current', 'location');else link.removeAttribute('aria-current');});
 }
 window.addEventListener('scroll', updateNav, {passive: true});updateNav();
-reducedMotion.addEventListener('change', (event) => {if (event.matches) {heroPlaying = false;heroCount = 256;playing = false;stopReuse();renderHero();renderTheory();}});
+reducedMotion.addEventListener('change', (event) => {if (event.matches) {heroPlaying = false;heroCount = 256;setTheoryPlaying(false);stopReuse();renderHero();renderTheory();}});

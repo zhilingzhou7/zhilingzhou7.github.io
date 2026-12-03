@@ -44,10 +44,12 @@ Content follows the local paper's `main_paper/prelim.tex`, `experiment.tex`, `th
 
 ## Accessibility and motion
 
-Native keyboard-operable controls, focus indicators, labeled sliders and canvases, text descriptions of generation states, lazy-loaded experimental images, and reduced-motion support. Opening autoplay runs once and stops; it pauses offscreen or while the document is hidden. Theory generation starts manually and pauses at the first-feature boundary. AttnReuse plays once when it enters view (except with reduced motion), offers pause/resume and five stage buttons, and shows the output crossing from the conditional branch into the unconditional branch. No tracking or backend services.
+Native keyboard-operable controls, focus indicators, labeled sliders and canvases, text descriptions of generation states, lazy-loaded experimental images, and reduced-motion support. Opening autoplay runs once and stops; it pauses offscreen or while the document is hidden. Theory generation starts manually and plays continuously through the first-feature boundary to completion. It uses requestAnimationFrame, a fixed muted teal/sand palette, and persistent logit bars whose widths interpolate without numeric labels. Manual pause, stepping, and scrubbing remain available. AttnReuse plays once when it enters view (except with reduced motion), offers pause/resume and five stage buttons, and shows the output crossing from the conditional branch into the unconditional branch. No tracking or backend services.
 
 ## Validation
 
-Checked in headless Chrome with Playwright at 1440, 768, 390, and 320px widths: no horizontal overflow, no browser errors, all 18 image variants load, CFG failure/recovery and feature boundary behavior, feature length/color/background changes, playback pause/resume, reuse row sums (1.00 → 0.60 → 1.00), and both DPG-Bench temperature tables. Also checked JavaScript syntax and Git whitespace.
+Checked in headless Chrome with Playwright at 1440, 768, 390, and 320px widths: no horizontal overflow, no browser errors, all original figures load, CFG failure/recovery and feature boundary behavior, feature-length changes, playback pause/resume, reuse row sums (1.00 → 0.60 → 1.00), and both DPG-Bench temperature tables. Also checked JavaScript syntax and Git whitespace.
 
 The revision was checked at the same four viewport widths: all seven original figures and PDFs, modal zoom and Escape dismissal, the five reuse stages, pause/resume, and the offline artifact with browser networking disabled.
+
+The main-text Texture Sparsity and Orthonormality assumptions are shown above the generation lab. The informal theorem and its four conclusions are expanded below the mechanism explanation, with native MathML formulas that also render offline. Continuous generation across the feature boundary and through completion was checked after removing the automatic pause.

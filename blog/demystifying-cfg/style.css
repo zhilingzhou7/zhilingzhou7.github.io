@@ -1890,3 +1890,57 @@ canvas {
   .reuse-lab { overflow-x: visible; }
   .flow-mobile-hint { display: block; font-size: 9px; color: #788a7b; margin: 0 0 18px; }
 }
+/* A fixed, quiet palette keeps the generation mechanism in focus. */
+.theory-config { grid-template-columns: 1fr minmax(180px, .65fr); align-items: center; }
+.fixed-palette { display: flex; gap: 25px; flex-wrap: wrap; color: #b5c6c9; font-size: 11px; }
+.fixed-palette span { display: flex; align-items: center; gap: 8px; }
+.fixed-palette i { width: 14px; height: 14px; border-radius: 3px; display: inline-block; }
+.palette-background { background: #779b9e; }.palette-feature { background: #dfad80; }
+.score-group { grid-template-columns: 120px 1fr; }
+.bar-fill { transition: width 180ms ease-out; }
+.decision-copy > p:not(.eyebrow) { min-height: 82px; }
+/* Visible mathematical statements, typeset with native MathML. */
+.formal-assumptions { margin: 42px 0; }
+.formal-heading h3 { font: 36px/1.15 var(--serif); font-weight: 400; margin: 12px 0 24px; }
+.formal-label { font-size: 9px; font-weight: 600; letter-spacing: .11em; color: #8a765f; }
+.notation-note, .training-setting { font-size: 13px; line-height: 1.8; color: #62716f; }
+.assumption-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin: 25px 0 20px; }
+.assumption-card { background: #eef0e8; border: 1px solid #dce2d6; border-radius: 7px; padding: 25px; }
+.assumption-card h4 { font-size: 17px; font-weight: 500; line-height: 1.45; margin: 13px 0 20px; }
+.assumption-card p { font-size: 12px; line-height: 1.8; color: #64726b; margin: 20px 0 0; }
+.statement-equation { overflow-x: auto; overflow-y: hidden; padding: 10px 0; font-size: 20px; }
+.statement-equation math { font-family: 'STIX Two Math', 'Cambria Math', 'Latin Modern Math', math; }
+.assumption-card .statement-equation + .statement-equation { padding-top: 0; }
+.training-setting { border-left: 2px solid #b5c6b9; padding: 8px 18px; }
+.training-setting strong { color: #344e45; }
+.theorem-card { background: #fffef9; border: 1px solid #d8dfd3; border-top: 3px solid #73948a; border-radius: 8px; padding: 32px; margin: 45px 0 55px; }
+.theorem-card .formal-label { color: #688779; }
+.theorem-card > p { font-size: 13px; line-height: 1.9; color: #607069; }
+.theorem-results { list-style: none; counter-reset: theorem; margin: 28px 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 0 30px; }
+.theorem-results > li { counter-increment: theorem; border-top: 1px solid #e1e5da; padding: 22px 0 18px; display: flex; gap: 13px; min-width: 0; }
+.theorem-results > li::before { content: counter(theorem, decimal-leading-zero); font: 20px var(--serif); color: #88a092; flex: 0 0 24px; }
+.theorem-results > li > div { min-width: 0; flex: 1; }
+.theorem-results h4 { font-size: 15px; line-height: 1.5; font-weight: 600; margin: 0 0 10px; }
+.theorem-results p { font-size: 12px; color: #65726c; line-height: 1.8; margin: 0 0 12px; }
+.theorem-results .statement-equation { font-size: 18px; margin: 12px 0; }
+.theorem-results p.quantifier { font-size: 10px; color: #889087; }
+.theorem-card p.theorem-scope { border-top: 1px solid #e1e5da; padding-top: 20px; margin-bottom: 0; font-size: 11px; color: #7b867b; }
+@media(max-width:800px) {
+  .assumption-grid { gap: 14px; }
+  .assumption-card { padding: 20px; }
+  .theorem-card { padding: 24px; }
+  .theorem-results { grid-template-columns: 1fr; }
+}
+@media(max-width:560px) {
+  .theory-config { grid-template-columns: 1fr; gap: 18px; }
+  .fixed-palette { gap: 18px; font-size: 10px; }
+  .score-group { grid-template-columns: 110px 1fr; }
+  .assumption-grid { grid-template-columns: 1fr; }
+  .formal-heading h3 { font-size: 30px; }
+  .formal-label { font-size: 8px; }
+  .theorem-card { padding: 22px 17px; }
+  .theorem-results > li { gap: 8px; }
+  .theorem-results .statement-equation { font-size: 17px; }
+  .theorem-results h4 { font-size: 14px; }
+  .decision-copy > p:not(.eyebrow) { min-height: 82px; }
+}
