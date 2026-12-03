@@ -2027,3 +2027,12 @@ canvas {
 }
 .proof-figure { max-width: 900px; margin-inline: auto; }
 @media(max-width:560px) { .optimization-algorithm .tex-display { font-size: 12px; } }
+
+/* Training is always visible before the generation lab. */
+.optimization-algorithm > p { font-size: 13px; line-height: 1.9; color: #5e6f65; }
+.optimization-algorithm > .tex-display, .algorithm-lines .tex-display { font-size: 16px; }
+.training-to-generation { font-size: 14px; line-height: 1.8; color: #62716a; max-width: 720px; margin: 23px auto 0; }
+@media(max-width:560px) {
+  .optimization-algorithm > .tex-display, .algorithm-lines .tex-display { font-size: 12px; }
+  .training-to-generation { font-size: 12px; }
+}
