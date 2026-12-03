@@ -1,5 +1,21 @@
 'use strict';
 const $ = (id) => document.getElementById(id);
+const mathOptions = { throwOnError: true, strict: 'error', trust: false };
+function renderLatexIn(element) {
+  renderMathInElement(element, {
+    ...mathOptions,
+    delimiters: [{left: '\\[', right: '\\]', display: true}, {left: '\\(', right: '\\)', display: false}],
+    errorCallback: (message, error) => { throw error || new Error(message); }
+  });
+}
+function setLatex(id, expression) {
+  const element = $(id);
+  if (element.dataset.latex === expression) return;
+  katex.render(expression, element, mathOptions);
+  element.dataset.latex = expression;
+}
+renderLatexIn(document.body);
+
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
 // The opening uses paper outputs, revealed in raster order; it is not a model trace.
@@ -116,7 +132,7 @@ function drawSequence(sequence) {
 function phaseInfo(sequence) {
   if (step === TOTAL) return ['COMPLETE', 'One boundary changes the whole image.', sequence.every((v, i) => v === targetSequence()[i]) ? 'Your sequence matches the target exactly. Guidance introduced the first feature; repetition then completed the block.' : 'The feature never entered the prefix. The result repeats the background. Return to the first-feature decision and increase guidance.'];
   if (step < START) return ['BEFORE THE FEATURE', 'Repetition is useful here.', 'The prefix contains background tokens. Continuing the background is exactly the right thing to do.'];
-  if (step === START) return ['THE FIRST FEATURE · TOKEN 51', 'A small difference changes the winner.', 'Both branches rank background first. But only the conditional branch gives the requested feature a stronger logit. Increase λ to make that difference count.'];
+  if (step === START) return ['THE FIRST FEATURE · TOKEN 51', 'A small difference changes the winner.', 'Both branches rank background first. But only the conditional branch gives the requested feature a stronger logit. Increase guidance to make that difference count.'];
   if (step < START + featureLength) return sequence[START] === 1 ? ['INSIDE THE FEATURE', 'Now repetition works in our favor.', 'The first feature is already in the prefix. Both branches can attend to it and repeat it. Guidance no longer needs to change the winner here.'] : ['INSIDE THE FEATURE', 'The missing first token matters.', 'There is no feature token in the generated prefix to repeat. In this illustration, the missed transition leaves generation repeating the background.'];
   return ['AFTER THE FEATURE', 'Back to the background.', 'Outside the feature interval, attention returns to an almost uniform pattern in the theory. Background dominates again, ending the feature block.'];
 }
@@ -155,7 +171,8 @@ function renderTheory() {
   $('guided-grid').setAttribute('aria-label', `${step} of 144 tokens generated at guidance ${guidance.toFixed(1)}. ${step > START ? guided[START] ? 'Feature introduced.' : 'Feature boundary missed.' : 'Background prefix.'}`);
   $('plain-grid').setAttribute('aria-label', `${step} of 144 conditional-only tokens, all background.`);
   $('theory-progress').value = step;$('theory-count').textContent = `${step} / 144`;$('sequence-label').textContent = `${step} / 144 tokens`;
-  $('guided-lambda').textContent = $('guidance-value').textContent = `λ = ${guidance.toFixed(1)}`;
+  setLatex('guided-lambda', String.raw`\lambda=${guidance.toFixed(1)}`);
+  setLatex('guidance-value', String.raw`\lambda=${guidance.toFixed(1)}`);
   $('target-range').textContent = `positions 51–${START + featureLength}`;$('length-value').textContent = featureLength;
   $('theory-play').textContent = playing ? 'Ⅱ Pause' : step === TOTAL ? '↺ Replay' : '▶ Play';
   $('theory-step').disabled = step === TOTAL;
@@ -213,17 +230,25 @@ const attentionCells = weights.map((_, i) => {
 function renderReuse() {
   const values = weights.map((n, i) => reuseStage === 0 ? n : i < 2 ? 0 : reuseStage === 1 ? n : n / visualMass);
   attentionCells.forEach((cell, i) => {cell.value.textContent = values[i].toFixed(2);cell.fill.style.height = `${values[i] / .3 * 100}%`;});
-  $('reuse-sum').textContent = `Sum = ${values.reduce((a, b) => a + b, 0).toFixed(2)}`;
-  $('reuse-equation').textContent = ['Aᶜ', 'mask(Aᶜ)', 'Aʳᵉᵘˢᵉ = mask(Aᶜ) / 0.60', 'Oʳᵉᵘˢᵉ = Aʳᵉᵘˢᵉ Vᶜ', 'Oʳᵉᵘˢᵉ ≈ Oᵘ'][reuseStage];
-  $('reuse-explanation').textContent = [
-    'Compute the conditional attention weights Aᶜ and conditional value vectors Vᶜ. Keep them available for reuse. Orange entries attend to text; green entries attend to visual tokens.',
+  setLatex('reuse-sum', String.raw`\text{Row sum}=${values.reduce((a, b) => a + b, 0).toFixed(2)}`);
+  setLatex('reuse-equation', [
+    String.raw`A^{\mathrm{cond}}`,
+    String.raw`\widetilde A=A^{\mathrm{cond}}\odot M_{\mathrm{vis}}`,
+    String.raw`A^{\mathrm{reuse}}_{ij}=\frac{\widetilde A_{ij}}{\sum_k\widetilde A_{ik}}`,
+    String.raw`O^{\mathrm{reuse}}=A^{\mathrm{reuse}}V^{\mathrm{cond}}`,
+    String.raw`O^{\mathrm{reuse}}\approx O^{\mathrm{uncond}}`
+  ][reuseStage]);
+  const reuseCopy = [
+    String.raw`Compute the conditional attention weights \(A^{\mathrm{cond}}\) and value vectors \(V^{\mathrm{cond}}\). Cache both for reuse. Orange entries attend to text; green entries attend to visual tokens.`,
     'Mask out the text-token keys: their weights become zero. The visual weights remain unchanged, but now sum to only 0.60.',
-    'Normalize over visual keys only. Dividing every remaining weight by 0.60 restores a row sum of 1. This gives the reused attention weights Aʳᵉᵘˢᵉ.',
-    'Multiply the reused weights by the conditional value vectors Vᶜ. This weighted sum produces the reusable attention output, without computing a fresh unconditional attention row.',
+    String.raw`Normalize over visual keys only. Dividing every remaining weight by 0.60 restores a row sum of 1. This gives the reused attention weights \(A^{\mathrm{reuse}}\).`,
+    String.raw`Multiply the reused weights by the conditional value vectors \(V^{\mathrm{cond}}\). This weighted sum produces the reusable attention output, without computing a fresh unconditional attention row.`,
     'Pass that output into the unconditional branch at this selected layer. It replaces the standard unconditional attention computation here; the rest of the branch continues to produce approximate unconditional logits for CFG.'
   ][reuseStage];
+  $('reuse-explanation').textContent = reuseCopy;
+  renderLatexIn($('reuse-explanation'));
   $('reuse-lab').dataset.stage = reuseStage;
-  $('flow-weight-label').textContent = ['Conditional weights Aᶜ', 'Text weights → zero', 'Reused weights Aʳᵉᵘˢᵉ', 'Reused weights Aʳᵉᵘˢᵉ', 'Reused weights Aʳᵉᵘˢᵉ'][reuseStage];
+  $('flow-weight-label').textContent = ['Conditional weights', 'Text weights → zero', 'Reused weights', 'Reused weights', 'Reused weights'][reuseStage];
   $('flow-skip-label').textContent = reuseStage === 4 ? 'bypassed in this layer' : 'standard CFG computation';
   document.querySelectorAll('[data-reuse]').forEach((b) => {b.classList.toggle('active', +b.dataset.reuse === reuseStage);b.setAttribute('aria-pressed', String(+b.dataset.reuse === reuseStage));});
 }
