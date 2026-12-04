@@ -2095,3 +2095,17 @@ canvas {
 }
 
 #training-algorithm .optimization-algorithm { margin-top: 0; margin-bottom: 20px; }
+
+/* A single appendix comparison, selected by decoding temperature. */
+.reuse-temperature-control { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: 28px 0 18px; }
+.reuse-temperature-control > .mini-label { color: #6d826f; font-size: 10px; }
+.reuse-temperature-options { display: flex; gap: 5px; padding: 5px; background: #e9ede3; border: 1px solid #d8dfd2; border-radius: 9px; }
+.reuse-temperature-options button { display: flex; align-items: center; gap: 9px; padding: 10px 16px; border: 1px solid transparent; border-radius: 6px; background: transparent; color: #617366; font-size: 13px; }
+.reuse-temperature-options button > span:last-child { font-size: 11px; }
+.reuse-temperature-options button[aria-pressed="true"] { background: #fffef8; color: #254b3e; border-color: #ccd7c5; box-shadow: 0 1px 3px #22382a0d; }
+.reuse-example[hidden] { display: none; }
+@media (max-width: 560px) {
+  .reuse-temperature-control { align-items: flex-start; flex-direction: column; gap: 10px; }
+  .reuse-temperature-options { width: 100%; }
+  .reuse-temperature-options button { flex: 1; justify-content: center; padding: 10px 8px; }
+}

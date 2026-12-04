@@ -293,3 +293,16 @@ function updateNav() {
 }
 window.addEventListener('scroll', updateNav, {passive: true});updateNav();
 reducedMotion.addEventListener('change', (event) => {if (event.matches) {heroPlaying = false;heroCount = 256;setTheoryPlaying(false);stopReuse();renderHero();renderTheory();}});
+
+// Show one complete appendix comparison at a time; sampling is the default.
+document.querySelectorAll('[data-image-temperature]').forEach((button) => {
+  button.addEventListener('click', () => {
+    const temperature = button.dataset.imageTemperature;
+    document.querySelectorAll('[data-image-temperature]').forEach((option) => {
+      option.setAttribute('aria-pressed', String(option.dataset.imageTemperature === temperature));
+    });
+    document.querySelectorAll('[data-example-temperature]').forEach((figure) => {
+      figure.hidden = figure.dataset.exampleTemperature !== temperature;
+    });
+  });
+});
