@@ -2036,3 +2036,60 @@ canvas {
   .optimization-algorithm > .tex-display, .algorithm-lines .tex-display { font-size: 12px; }
   .training-to-generation { font-size: 12px; }
 }
+
+/* Keep the decision and the resulting image in the same view. */
+.generation-workspace { display: grid; grid-template-columns: minmax(0, 1fr) 290px; gap: 24px; align-items: start; }
+.generation-view, .generation-workspace .score-panel { min-width: 0; }
+.generation-workspace .theory-grids { gap: 14px; }
+.generation-workspace .grid-heading { flex-direction: column; align-items: flex-start; gap: 4px; }
+.generation-workspace .score-panel { background: #0d1d25; border: 1px solid #ffffff12; border-radius: 8px; padding: 20px; }
+.generation-workspace .score-heading { font-size: 14px; gap: 10px; }
+.generation-workspace .score-group { grid-template-columns: 1fr; gap: 6px; margin-top: 16px; }
+.generation-workspace .score-group > span { font-size: 10px; }
+.generation-workspace .bar-fill { height: 11px; }
+.generation-workspace .decision-copy { border-top: 1px solid #ffffff15; padding-top: 18px; }
+.generation-workspace .decision-copy h3 { font-size: 25px; margin-bottom: 8px; }
+.generation-workspace .decision-copy > p:not(.eyebrow) { min-height: 66px; margin-bottom: 0; }
+.generation-workspace .text-button { margin-top: 10px; }
+.guidance-controls { border-top: 1px solid #ffffff15; padding-top: 18px; margin-top: 18px; }
+.metric-guide { background: #edf0e7; border: 1px solid #dce2d6; border-radius: 8px; padding: 22px 25px; margin: 25px 0; }
+.metric-guide > .mini-label { color: #6d826f; font-size: 10px; }
+.metric-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 25px; margin: 16px 0 0; }
+.metric-pair { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.metric-grid dt { font-size: 13px; font-weight: 600; margin-bottom: 7px; }
+.metric-grid dd, .metric-guide > p { font-size: 12px; line-height: 1.8; color: #5e6f65; margin: 0; }
+.metric-guide > p { margin-top: 14px; }
+.theory-disclosure summary { position: relative; padding-right: 28px; }
+.theory-disclosure summary::after { content: '+'; position: absolute; right: 2px; color: #8b927f; font-size: 20px; }
+.theory-disclosure[open] summary::after { content: '−'; }
+.theory-disclosure .assumption-strip { margin-bottom: 0; }
+.proof-detail-body { padding: 18px 0 25px; }
+.reuse-examples { margin-top: 50px; }
+.reuse-example .figure-zoom { background: white; }
+@media (max-width: 1000px) and (min-width: 701px) {
+  .generation-workspace { grid-template-columns: minmax(0, 1fr) 235px; gap: 16px; }
+  .generation-workspace .score-panel { padding: 16px; }
+  .generation-workspace .theory-grids { gap: 8px; }
+  .generation-workspace .grid-heading, .generation-workspace .grid-heading span:last-child { font-size: 8px; }
+}
+@media (max-width: 700px) {
+  .generation-workspace { grid-template-columns: 1fr; gap: 20px; }
+  .generation-workspace .score-group { grid-template-columns: 110px 1fr; align-items: center; }
+  .generation-workspace .decision-copy > p:not(.eyebrow) { min-height: 0; }
+  .metric-grid { grid-template-columns: 1fr; gap: 16px; }
+  .metric-guide { padding: 19px; }
+}
+/* On narrow screens, put live logits immediately under the grids. */
+@media (max-width: 700px) {
+  .generation-workspace { display: flex; flex-direction: column; gap: 14px; }
+  .generation-view { display: contents; }
+  .generation-workspace > *, .generation-view > * { width: 100%; }
+  .generation-workspace .theory-grids { order: 0; }
+  .generation-workspace .score-panel { order: 1; padding: 16px; }
+  .generation-workspace .score-group { margin-top: 10px; }
+  .generation-workspace .sequence-header { order: 2; margin: 8px 0 0; }
+  .generation-workspace #sequence-strip { order: 3; }
+  .generation-workspace .timeline-controls { order: 4; margin: 4px 0; }
+  .generation-workspace .phase-buttons { order: 5; }
+  .generation-workspace .decision-copy { order: 6; }
+}
