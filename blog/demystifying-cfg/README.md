@@ -77,3 +77,7 @@ Validated the local and fully offline pages: eight figure zooms, all LaTeX expre
 - The CFG primer illustrates six autoregressive steps. Each step feeds one shared prefix into the same model with two text conditions, computes schematic three-candidate logits, combines them using lambda = 1, selects the guided argmax, and appends only that token to the shared prefix. It recomputes both branches for every step. No candidate-score numbers are displayed. The accompanying text distinguishes greedy decoding from sampling.
 - Both primer animations play once on first entering view, suspend progress offscreen or in a hidden document, offer pause/reset/replay, and honor reduced motion with a static completed illustration. The AR primer also supports scrubbing; the CFG primer supports manual stage stepping.
 - Source: `main_paper/prelim.tex`, with the same CFG convention used throughout the paper. Checked synchronization, reshape, shared-prefix updates, manual controls, completion, responsive layouts at 1440/768/390/320px, LaTeX rendering, and embedded assets in the offline preview.
+
+## Preview asset cache
+
+The stylesheet and application script URLs carry content-hash version queries so a browser cannot pair fresh HTML with an older cached animation script. Refresh these hashes when editing either asset. The portable preview builder resolves local paths without URL queries before embedding the files.

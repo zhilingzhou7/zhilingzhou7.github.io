@@ -3,6 +3,7 @@ import argparse
 import base64
 import mimetypes
 import re
+from urllib.parse import urlsplit
 from pathlib import Path
 
 root = Path(__file__).resolve().parent
@@ -16,7 +17,7 @@ def data_uri(path):
     return 'data:' + mime + ';base64,' + base64.b64encode(path.read_bytes()).decode()
 
 def inline_styles(match):
-    path = root / match[1]
+    path = root / urlsplit(match[1]).path
     css = re.sub(r"^@import[^\n]+\n?", '', path.read_text(), flags=re.MULTILINE)
     def embed_url(m):
         relative = m[1].strip('\"\'')
@@ -29,7 +30,7 @@ def inline_styles(match):
 html = re.sub(r'<link rel="stylesheet" href="([^\"]+)">', inline_styles, html)
 scripts = []
 def inline_script(match):
-    code = (root / match[1]).read_text().replace('</script', '<\\/script')
+    code = (root / urlsplit(match[1]).path).read_text().replace('</script', '<\\/script')
     scripts.append('<script>' + code + '</script>')
     return ''
 html = re.sub(r'<script src="([^\"]+)" defer></script>', inline_script, html)
