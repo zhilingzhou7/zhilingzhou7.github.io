@@ -27,10 +27,32 @@ const heroMasks = [...document.querySelectorAll('.reveal-mask')].map((mask) => {
   mask.append(...cells);
   return cells;
 });
+// Colored codes are schematic, not extracted VQ tokens or sampled image pixels.
+const heroCodeColors = ['#7e9c9c','#9db4ad','#ddb580','#db9457','#edb46c','#547579'];
+function heroCode(index) {
+  const x=index%16, y=Math.floor(index/16);
+  if (y>10) return x>3 && x<13 && y<14 ? 5 : 2;
+  if (y>4 && y<11 && ((x-8)**2/36+(y-8)**2/12)<1) return (x+y)%3===0 ? 4 : 3;
+  return (Math.floor(x/4)+Math.floor(y/3))%2;
+}
+function drawHeroTokens(mode) {
+  const canvas=$('hero-'+mode+'-tokens'), ctx=canvas.getContext('2d');
+  ctx.clearRect(0,0,512,292);
+  for(let i=0;i<256;i++) {
+    const color=i<heroCount ? mode==='plain' ? '#929b9c' : heroCodeColors[heroCode(i)] : '#263c44';
+    ctx.fillStyle=color;ctx.fillRect(i*2,4,1.5,12);
+    const x=136+i%16*15,y=43+Math.floor(i/16)*15;
+    ctx.fillRect(x,y,13,13);
+    if(i===heroCount-1){ctx.strokeStyle='#fff2ce';ctx.lineWidth=2;ctx.strokeRect(x-1,y-1,15,15);}
+  }
+  canvas.dataset.count=heroCount;
+  canvas.setAttribute('aria-label',`${heroCount} schematic tokens. ${mode==='plain' ? 'Repeated gray code without guidance.' : 'Varied colored codes with guidance.'} Same progress as the image above.`);
+}
 function renderHero() {
   heroMasks.forEach((cells) => cells.forEach((cell, i) => {
     cell.className = i < heroCount ? 'shown' : i === heroCount ? 'head' : '';
   }));
+  drawHeroTokens('plain'); drawHeroTokens('guided');
   $('hero-progress').value = heroCount;
   $('hero-count').textContent = `${heroCount} / 256`;
   $('hero-play').textContent = heroPlaying ? 'Ⅱ' : heroCount === 256 ? '↺' : '▶';
@@ -306,3 +328,126 @@ document.querySelectorAll('[data-image-temperature]').forEach((button) => {
     });
   });
 });
+
+// Shared finite animation clock: one autoplay on entry, pause offscreen, explicit replay.
+function primerAnimation(id, duration, draw) {
+  const root = $(id + '-primer'), play = $(id + '-play');
+  const state = { elapsed: reducedMotion.matches ? duration : 0, playing: false, visible: false, started: false, frame: null, previous: null };
+  function render() {
+    draw(state.elapsed / duration);
+    play.textContent = state.playing ? 'Ⅱ Pause' : state.elapsed >= duration ? '↺ Replay' : '▶ Play';
+    play.setAttribute('aria-label', `${state.playing ? 'Pause' : state.elapsed >= duration ? 'Replay' : 'Play'} ${id === 'ar' ? 'sequence-to-image' : 'CFG branches'} animation`);
+  }
+  function tick(now) {
+    if (state.visible && !document.hidden && state.previous !== null) state.elapsed = Math.min(duration, state.elapsed + Math.min(now - state.previous, 100));
+    state.previous = state.visible && !document.hidden ? now : null;
+    if (state.elapsed === duration) state.playing = false;
+    render(); state.frame = state.playing ? requestAnimationFrame(tick) : null;
+  }
+  function pause() { state.playing = false; state.previous = null; cancelAnimationFrame(state.frame); state.frame = null; }
+  function seek(progress) { pause(); state.started = true; state.elapsed = Math.max(0, Math.min(1, progress)) * duration; render(); }
+  play.addEventListener('click', () => {
+    state.started = true;
+    if (state.playing) pause();
+    else { if (state.elapsed >= duration) state.elapsed = 0; state.playing = true; state.previous = null; state.frame = requestAnimationFrame(tick); }
+    render();
+  });
+  $(id + '-reset').addEventListener('click', () => seek(0));
+  new IntersectionObserver(([entry]) => {
+    state.visible = entry.isIntersecting;
+    if (state.visible && !state.started && !reducedMotion.matches) { state.started = true; state.playing = true; state.frame = requestAnimationFrame(tick); render(); }
+  }, { threshold: .2 }).observe(root);
+  reducedMotion.addEventListener('change', (event) => { if (event.matches) seek(1); });
+  render(); return {state, seek, render};
+}
+const svgNS = 'http://www.w3.org/2000/svg';
+function svgNode(name, attributes) {
+  const el = document.createElementNS(svgNS, name);
+  Object.entries(attributes).forEach(([key, value]) => el.setAttribute(key, value)); return el;
+}
+const arColors = ['#8ca9a4', '#bad0ba', '#d9b77e', '#df9456', '#e8b26d', '#688b86'];
+const arCodes = [0,0,1,0,1,0,0,2,3,4,2,0,0,3,4,3,4,0,5,5,2,2,5,5];
+const arCells = arCodes.map((code, i) => {
+  $('ar-grid-slots').append(svgNode('rect', {x:96+i%6*34,y:172+Math.floor(i/6)*34,width:29,height:29,rx:4,class:'ar-slot'}));
+  const group = svgNode('g', {}), cell = svgNode('rect', {width:26,height:26,rx:4,fill:arColors[code]});
+  const label = svgNode('text', {x:13,y:17,class:'ar-token-number'});label.textContent = i+1;
+  group.append(cell,label);$('ar-token-cells').append(group);return group;
+});
+const arTrail = arCodes.map(code => {const cell=svgNode('rect',{rx:3,fill:arColors[code]});$('ar-sequence-trail').append(cell);return cell;});
+const arAnimation = primerAnimation('ar', 9000, (progress) => {
+  const mobile=window.innerWidth<=560;
+  const sx=mobile?12:20, sy=mobile?58:46, spacing=mobile?15.6:32;
+  const gx=mobile?20:96, gy=mobile?190:172, gridSpacing=mobile?28:34;
+  $('ar-diagram').setAttribute('viewBox',mobile?'0 0 400 460':'0 0 800 350');
+  function attrs(id, values){Object.entries(values).forEach(([key,value])=>$(id).setAttribute(key,value));}
+  attrs('ar-sequence-label',{x:sx,y:28});
+  attrs('ar-sequence-guide',{d:mobile?'M12 90H388':'M20 87H780'});
+  $('ar-sequence-note').style.display=mobile?'none':'';
+  attrs('ar-grid-label',{x:gx,y:mobile?165:150});
+  attrs('ar-decoder-box',{x:mobile?220:390,y:mobile?210:214,width:mobile?156:120});
+  attrs('ar-decoder-label',{x:mobile?298:450,y:mobile?243:247});
+  attrs('ar-decode-path',{d:mobile?'M190 238H220M298 266V300':'M310 242H390M510 242H565'});
+  attrs('ar-decode-arrows',{d:mobile?'M212 233L220 238L212 243M293 292L298 300L303 292':'M382 237L390 242L382 247M557 237L565 242L557 247'});
+  [...$('ar-grid-slots').children].forEach((cell,i)=>{cell.setAttribute('x',gx+i%6*gridSpacing);cell.setAttribute('y',gy+Math.floor(i/6)*gridSpacing);cell.setAttribute('width',mobile?25:29);cell.setAttribute('height',mobile?25:29);});
+  const count = Math.min(24, Math.floor(progress / .45 * 24));
+  arCells.forEach((cell, i) => {
+    const local = Math.max(0, Math.min(1, (progress - .46 - Math.floor(i / 6) * .09) / .075));
+    const ease = local * local * (3 - 2 * local);
+    const x = sx+i*spacing + (gx+i%6*gridSpacing - (sx+i*spacing))*ease;
+    const y = sy+(gy+Math.floor(i/6)*gridSpacing-sy)*ease;
+    const size=mobile?12+12*ease:26;
+    cell.firstChild.setAttribute('width',size);cell.firstChild.setAttribute('height',size);
+    cell.lastChild.setAttribute('x',size/2);cell.lastChild.setAttribute('y',size*.66);cell.lastChild.style.fontSize=(mobile?6+4*ease:10)+'px';
+    const trail=arTrail[i];trail.setAttribute('x',sx+i*spacing);trail.setAttribute('y',sy);trail.setAttribute('width',mobile?12:26);trail.setAttribute('height',mobile?12:26);trail.style.opacity=progress>.46 && i<count ? .3:0;
+    cell.setAttribute('transform', `translate(${x},${y})`);cell.style.opacity = i < count ? 1 : 0;
+  });
+  $('ar-decoded').classList.toggle('ready', progress >= .88);
+  $('ar-progress').value = Math.floor(progress * 1000);
+  $('ar-count').textContent = `${count} / 24 tokens`;
+  $('ar-status').textContent = progress < .45 ? 'Predict visual tokens' : progress < .88 ? 'Arrange the sequence in rows' : 'Decode the spatial grid';
+  $('ar-explanation').textContent = progress < .45 ? 'Start with the prompt. Predict one visual token, append it, and use the longer prefix to predict the next.' : progress < .88 ? 'Move the same tokens into rows, from left to right. Their numbers stay unchanged: only the layout changes, from a sequence to a grid.' : 'The image decoder maps the grid of learned codes to pixels. Arranging tokens is not itself decoding: the decoder produces the final image.';
+});
+$('ar-progress').addEventListener('input', event => arAnimation.seek(+event.target.value / 1000));
+window.addEventListener('resize', () => arAnimation.render());
+
+const cfgColors = ['#8d9896', '#df9a60', '#7ea6a1'];
+const cfgCodeNames = ['gray', 'orange', 'teal'];
+const cfgChosenCodes = [1,2,1,0,2,1];
+const cfgBars = ['cond','uncond','guided'].map(name => {
+  const container = $('cfg-' + name + '-bars');
+  return cfgColors.map(color => { const bar = document.createElement('i'); bar.style.background = color;container.append(bar);return bar; });
+});
+let lastCfgStage = -1;
+const cfgAnimation = primerAnimation('cfg', 18000, progress => {
+  const stage = Math.min(29, Math.floor(progress * 30 + 1e-8));
+  if (stage === lastCfgStage) return;
+  lastCfgStage = stage;
+  const turn = Math.floor(stage/5), phase = stage%5, selected = cfgChosenCodes[turn];
+  const uncond = [3,.25,.25], cond = [3,.45,.45];
+  if (selected !== 0) cond[selected] = 2.2;
+  const guided = cond.map((value,i)=>value+(value-uncond[i]));
+  const completed = turn + (phase === 4 ? 1 : 0);
+  $('cfg-primer').dataset.phase = phase;
+  $('cfg-primer').dataset.turn = turn;
+  const prefix = [0,...cfgChosenCodes.slice(0,completed)];
+  $('cfg-prefix').replaceChildren(...prefix.map((code,i)=>{
+    const token=document.createElement('i');token.style.background=cfgColors[code];token.title=`Token ${i+1}: ${cfgCodeNames[code]} code`;
+    if (i===prefix.length-1 && phase===4) token.className='new-token'; return token;
+  }));
+  $('cfg-prefix').setAttribute('aria-label', `Shared prefix: ${prefix.map(code=>cfgCodeNames[code]).join(', ')} codes. Both branches receive this same sequence.`);
+  [cond,uncond,guided].forEach((values,row)=>cfgBars[row].forEach((bar,i)=>{bar.style.width=(phase >= (row===2 ? 2:1) ? values[i]/5*100 : 0)+'%';}));
+  $('cfg-next-token').style.background=phase>=3 ? cfgColors[selected] : '#e1e6db';
+  $('cfg-next-token').textContent=phase>=3 ? '' : '?';
+  $('cfg-next-token').setAttribute('aria-label',phase>=3 ? `Selected next token: ${cfgCodeNames[selected]} code`:'Next token not yet selected');
+  const actions=['same prefix','compute both branches','combine with CFG','select one token','append and repeat'];
+  $('cfg-status').textContent=`Step ${turn+1} · ${actions[phase]}`;
+  $('cfg-count').textContent=`${completed} / 6 new tokens`;
+  $('cfg-explanation').textContent=[
+    'Both branches receive exactly the same visual tokens. Only the text condition differs.',
+    'Compute conditional and unconditional logits for this next position. Each colored bar refers to the same candidate code in both branches.',
+    'At this step, add the conditional–unconditional difference to the conditional logits. The result is one guided prediction.',
+    'Choose one token from the guided logits. This demonstration uses the highest logit; it does not select a separate token for each branch.',
+    completed===6 ? 'Six new tokens have been appended. Every one required fresh conditional and unconditional predictions on the growing shared prefix.' : 'Append the selected token once. Both branches now use this longer prefix to compute the following token.'
+  ][phase];
+});
+$('cfg-step').addEventListener('click',()=>cfgAnimation.seek(Math.min(1,(Math.floor(cfgAnimation.state.elapsed/18000*30+1e-8)+1)/30)));

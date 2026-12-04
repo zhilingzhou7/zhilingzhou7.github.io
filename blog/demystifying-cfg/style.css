@@ -2109,3 +2109,89 @@ canvas {
   .reuse-temperature-options { width: 100%; }
   .reuse-temperature-options button { flex: 1; justify-content: center; padding: 10px 8px; }
 }
+
+/* Introductory animations share the essay's muted teal and warm orange palette. */
+.hero-token-view { border-top: 1px solid #ffffff20; margin-top: 20px; padding-top: 15px; }
+.hero-token-view > .mini-label { font-size: 8px; color: #9fb5bf; }
+.hero-token-view canvas { margin-top: 10px; }
+.hero-token-view p { font-size: 10px; margin-top: 7px; }
+.primer-lab { margin: 30px 0; padding: 25px; border: 1px solid #d7dfd2; border-radius: 12px; background: #edf0e8; }
+.primer-top { display: flex; align-items: center; justify-content: space-between; gap: 15px; margin-bottom: 20px; }
+.primer-top .mini-label { color: #637b6c; font-size: 10px; }
+.primer-status { font-size: 11px; color: #94613f; }
+.primer-scroll { position: relative; overflow: hidden; }
+#ar-diagram { display: block; width: 100%; height: auto; }
+.diagram-label { font: 10px var(--sans); letter-spacing: .08em; fill: #647c6c; }
+.diagram-note { font: 11px var(--sans); fill: #728074; }
+.diagram-guide { fill: none; stroke: #bdcabc; stroke-dasharray: 3 5; }
+.diagram-arrow { fill: none; stroke: #89a18d; stroke-width: 1.5; }
+.decoder-box { fill: #fcfcf5; stroke: #c5d2c1; }
+.decoder-label { fill: #45634e; font: 12px var(--sans); }
+.ar-slot { fill: #dfe5da; stroke: #cbd5c5; }
+.ar-token-number { font: 10px var(--sans); fill: #193238; text-anchor: middle; }
+.ar-decoded { position: absolute; width: 20%; top: 47.4%; left: 73%; opacity: 0; transform: scale(.96); transition: opacity .35s, transform .35s; }
+.ar-decoded img { width: 100%; border-radius: 7px; }
+.ar-decoded span { display: block; text-align: center; font-size: 9px; color: #6b7a6b; margin-top: 5px; }
+.ar-decoded.ready { opacity: 1; transform: scale(1); }
+.primer-controls { display: flex; align-items: center; gap: 9px; margin-top: 20px; }
+.primer-controls button { padding: 9px 14px; border: 1px solid #bbcbb8; color: #355642; border-radius: 5px; font-size: 11px; background: #f9fbf5; white-space: nowrap; }
+.primer-controls button:first-child { background: #355b4e; color: #f7f8f1; border-color: #355b4e; }
+.primer-controls input { min-width: 40px; flex: 1; accent-color: #b97c53; }
+.primer-controls output { font-size: 10px; color: #71816e; margin-left: auto; white-space: nowrap; }
+.primer-explanation { font-size: 13px; line-height: 1.8; color: #47634f; margin: 18px 0 0; min-height: 46px; }
+.primer-lab > .caption { font-size: 10px; margin: 12px 0 0; }
+.cfg-prefix-box { border: 1px solid #c4d1be; background: #fbfcf6; padding: 16px 22px; border-radius: 8px; text-align: center; }
+.cfg-token-strip { display: flex; justify-content: center; gap: 7px; min-height: 26px; margin-top: 12px; }
+.cfg-token-strip i, #cfg-next-token { border-radius: 4px; border: 1px solid #42665225; background: #cad3c8; }
+.cfg-token-strip i { width: 25px; height: 25px; }
+.cfg-token-strip i.new-token { outline: 2px solid #b9814f; outline-offset: 2px; }
+.cfg-split { display: flex; justify-content: space-around; color: #80957b; font-size: 11px; margin: 12px 0; }
+.cfg-branches { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; }
+.cfg-branch { background: #f7f9f1; border: 1px solid #d2dccb; border-radius: 9px; padding: 18px 22px; transition: border-color .2s, box-shadow .2s; }
+.cfg-branch .mini-label { font-size: 9px; color: #7b8a71; }
+.cfg-branch h4 { font-size: 14px; font-weight: 500; margin: 10px 0 6px; }
+.cfg-branch p { font-size: 11px; color: #6e7e68; margin-bottom: 14px; }
+.cfg-mini-bars { display: grid; gap: 6px; height: 42px; }
+.cfg-mini-bars > i { display: block; height: 9px; border-radius: 3px; width: 0; transition: width .2s; }
+.cfg-math { display: block; font-size: 12px; color: #5e765d; margin-top: 12px; }
+.cfg-merge-arrows { text-align: center; color: #82977d; font-size: 12px; padding: 13px 0; }
+.cfg-combine { display: grid; grid-template-columns: 1.2fr 1fr; gap: 30px; background: #f7f3e8; border: 1px solid #ded5c2; border-radius: 9px; padding: 18px 22px; transition: border-color .2s, box-shadow .2s; }
+.cfg-combine .mini-label { color: #9c764d; font-size: 10px; }
+.cfg-combine p { color: #7b795e; font-size: 12px; line-height: 1.8; margin: 10px 0 0; }
+.cfg-next { display: flex; align-items: center; justify-content: center; gap: 14px; margin: 18px 0; font-size: 12px; color: #6e8068; }
+#cfg-next-token { width: 30px; height: 30px; display: grid; place-items: center; }
+.cfg-feedback { text-align: center; border: 1px dashed #b8c9b0; border-radius: 7px; padding: 13px; font-size: 12px; color: #7b8c72; }
+.cfg-primer[data-phase="1"] .cfg-branch, .cfg-primer[data-phase="2"] .cfg-combine { border-color: #ba865b; box-shadow: 0 0 0 2px #ba865b18; }
+.cfg-primer[data-phase="4"] .cfg-feedback { background: #dfe9d7; border-color: #8aa67b; color: #3f663d; }
+@media(max-width:560px) {
+ .primer-lab { padding: 16px 12px; }
+ .primer-top { align-items: flex-start; flex-direction: column; gap: 7px; }
+ .primer-controls { gap: 6px; flex-wrap: wrap; }
+ .primer-controls button { padding: 8px 10px; font-size: 10px; }
+ .primer-controls output { font-size: 9px; }
+ .primer-explanation { font-size: 12px; }
+ .cfg-branches { gap: 9px; }
+ .cfg-branch { padding: 12px 10px; }
+ .cfg-branch .mini-label { font-size: 7px; letter-spacing: .04em; }
+ .cfg-branch h4 { font-size: 11px; }
+ .cfg-branch p { font-size: 10px; min-height: 30px; }
+ .cfg-combine { gap: 15px; padding: 14px 12px; grid-template-columns: 1.2fr 1fr; }
+ .cfg-combine p { font-size: 10px; }
+ .cfg-prefix-box { padding: 12px 7px; }
+ .cfg-token-strip { gap: 5px; }
+ .cfg-token-strip i { width: 20px; height: 20px; }
+ .cfg-feedback, .cfg-next { font-size: 10px; }
+ .hero-token-view > .mini-label { font-size: 6px; letter-spacing: .06em; }
+ .hero-token-view p { font-size: 8px; }
+ .ar-decoded span { font-size: 6px; margin-top: 2px; }
+}
+@media(prefers-reduced-motion:reduce) {
+ .ar-decoded, .cfg-mini-bars > i, .cfg-branch, .cfg-combine { transition: none; }
+}
+
+@media(max-width:560px) {
+  .ar-decoded { width: 27%; top: 67%; left: 61%; }
+  #ar-diagram .diagram-label { font-size: 12px; letter-spacing: .04em; }
+  #ar-diagram .decoder-label { font-size: 13px; }
+  .ar-decoded span { font-size: 8px; }
+}
