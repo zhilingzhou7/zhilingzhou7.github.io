@@ -58,12 +58,12 @@
 <div class="tex-display">\[\begin{aligned}\widetilde W_{QK}&=\begin{bmatrix}0&0\\W_{QK}&0\end{bmatrix},&\widetilde W_V&=\begin{bmatrix}W_V&0\\0&0\end{bmatrix},\\ A(H)&=\operatorname{softmax}\!\left(\operatorname{mask}(H\widetilde W_{QK}H^\top)\right),\\\operatorname{logit}(H;\theta)&=A(H)H\widetilde W_V^\top\widetilde W_{\mathrm{lm}}.\end{aligned}\]</div>
 <p>Here \(\widetilde W_{\mathrm{lm}}=[W_{\mathrm{lm}}^\top,0]^\top\), \(W_{\mathrm{lm}}=[f_1,\ldots,f_{K+J}]\), and \(\operatorname{mask}\) is the causal mask.</p>
 </div></details>
-<section class="optimization-algorithm" id="training-algorithm" aria-labelledby="training-algorithm-title"><div class="algorithm-heading"><strong id="training-algorithm-title">Algorithm · Two-step population gradient descent</strong><span>From the paper’s training algorithm</span></div>
+<details class="math-details theory-disclosure" id="training-algorithm"><summary><span id="training-algorithm-title">Algorithm · Two-step population gradient descent</span><small>Training objective · two gradient updates</small></summary><section class="optimization-algorithm" aria-labelledby="training-algorithm-title">
 <p>We train the value parameters \(W_V\) and attention parameters \(W_{QK}\) in two stages. Each stage takes one population-gradient step, while holding the other parameter matrix fixed.</p>
 <p><strong>Input:</strong> the transformer \(P_\theta\), learning rates \(\eta_V,\eta_{QK}>0\), and the population cross-entropy objective</p>
 <div class="tex-display">\[\begin{aligned}\mathcal L_{\mathrm{vis}}(\theta)&=\mathbb E_{P_{\mathrm{data}}}\!\left[\frac1T\sum_{t=0}^{T-1}\ell_t(\theta)\right],\\\ell_t(\theta)&=-\log P_\theta(x_{t+1}\mid z_1,x_{1:t}).\end{aligned}\]</div>
 <ol class="algorithm-lines"><li><strong>Initialize.</strong><div class="tex-display">\[\theta^{(0)}=(0,0).\]</div></li><li><strong>Learn values; keep attention parameters fixed.</strong><div class="tex-display">\[\begin{aligned}W_V^{(1)}&=-\eta_V\nabla_{W_V}\mathcal L_{\mathrm{vis}}(\theta^{(0)}),\\\theta^{(1)}&=(W_V^{(1)},0).\end{aligned}\]</div></li><li><strong>Learn attention; keep the learned values fixed.</strong><div class="tex-display">\[\begin{aligned}W_{QK}^{(1)}&=-\eta_{QK}\nabla_{W_{QK}}\mathcal L_{\mathrm{vis}}(\theta^{(1)}),\\\hat\theta=\theta^{(2)}&=(W_V^{(1)},W_{QK}^{(1)}).\end{aligned}\]</div></li></ol>
-<p class="algorithm-note">This is the analytically tractable training protocol studied in the paper.</p></section>
+<p class="algorithm-note">This is the analytically tractable training protocol studied in the paper.</p></section></details>
 <p class="training-to-generation">With \(\hat\theta\) fixed, training is complete. The lab below illustrates how the same trained model generates with and without CFG.</p>
 <div class="theory-lab" id="theory-lab">
 <div class="lab-top"><span class="mini-label">THE GENERATION LAB</span><span class="lab-tag">ILLUSTRATIVE LOGITS</span></div>
