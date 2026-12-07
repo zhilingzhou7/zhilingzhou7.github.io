@@ -81,3 +81,13 @@ Validated the local and fully offline pages: eight figure zooms, all LaTeX expre
 ## Preview asset cache
 
 The stylesheet and application script URLs carry content-hash version queries so a browser cannot pair fresh HTML with an older cached animation script. Refresh these hashes when editing either asset. The portable preview builder resolves local paths without URL queries before embedding the files.
+
+## Lunar theme and first-feature touchdown
+
+The opening uses a code-native star field, shaded moon, flight-log typography, and a dark instrument panel. Reading sections retain light backgrounds for original figures, prose, and LaTeX.
+
+The opening quotation follows NASA’s Apollo Lunar Surface Journal transcript at 109:24:23: https://www.nasa.gov/wp-content/uploads/static/history/alsj/a11/a11.step.html. The parenthetical “(a)” follows the transcript. The animation first replaces the two referents with “in prediction” and “in the image,” then changes the leads to the essay’s original small-difference/remarkable-difference wording. Attribution changes from Armstrong to an explicitly labeled research analogy as soon as the words change. The source link remains visible. The finite animation supports pause, original-quote reset, replay, offscreen suspension, and reduced motion.
+
+In the Generation Lab, an original SVG astronaut leaps and plants a generic flag only when token 51 has actually been generated as the feature. At the decision before that token, the astronaut remains on approach; a background-only continuation does not plant a flag. The state follows the existing generated sequence, including guidance changes, reset, scrubbing, and replay. Animation does not pause token generation. Reduced-motion mode shows the corresponding static pose. The astronaut is an explanatory metaphor and does not alter the model or paper results.
+
+Validated original/intermediate/final quote states, attribution, pause/resume, touchdown animation and flag timing, failure without CFG, continuous generation through the boundary, reset/replay, existing AR/CFG/AttnReuse controls, local mathematical rendering, the offline preview, and layouts at 1440/768/390/320px.

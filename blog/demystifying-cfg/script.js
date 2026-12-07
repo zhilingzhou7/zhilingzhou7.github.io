@@ -207,6 +207,10 @@ function renderTheory() {
   const info = phaseInfo(guided);$('phase-label').textContent = info[0];$('phase-title').textContent = info[1];$('phase-copy').textContent = info[2];
   const phase = step < START ? 0 : step === START ? 1 : step < START + featureLength ? 2 : 3;
   document.querySelectorAll('[data-step]').forEach((button, i) => { button.classList.toggle('active', i === phase);button.setAttribute('aria-pressed', String(i === phase)); });
+  const landingState = step <= START ? 'approach' : guided[START] ? 'landed' : 'missed';
+  if ($('lunar-landing').dataset.state !== landingState) $('lunar-landing').dataset.state = landingState;
+  $('landing-status').textContent = landingState === 'landed' ? 'First feature planted' : landingState === 'missed' ? 'Still repeating the background' : step === START ? 'One token before touchdown' : 'Approaching the transition';
+  $('landing-copy').textContent = landingState === 'landed' ? 'The feature is now in the prefix. Repetition can carry it forward.' : landingState === 'missed' ? 'No feature entered the prefix, so no flag is planted. Try more guidance.' : 'The flag marks the first feature token entering the prefix.';
   renderLogits(guided);
 }
 function setTheoryPlaying(value) {
@@ -334,13 +338,13 @@ document.querySelectorAll('[data-image-temperature]').forEach((button) => {
 });
 
 // Shared finite animation clock: one autoplay on entry, pause offscreen, explicit replay.
-function primerAnimation(id, duration, draw) {
+function primerAnimation(id, duration, draw, label = id === 'ar' ? 'sequence-to-image' : 'CFG branches') {
   const root = $(id + '-primer'), play = $(id + '-play');
   const state = { elapsed: reducedMotion.matches ? duration : 0, playing: false, visible: false, started: false, frame: null, previous: null };
   function render() {
     draw(state.elapsed / duration);
     play.textContent = state.playing ? 'Ⅱ Pause' : state.elapsed >= duration ? '↺ Replay' : '▶ Play';
-    play.setAttribute('aria-label', `${state.playing ? 'Pause' : state.elapsed >= duration ? 'Replay' : 'Play'} ${id === 'ar' ? 'sequence-to-image' : 'CFG branches'} animation`);
+    play.setAttribute('aria-label', `${state.playing ? 'Pause' : state.elapsed >= duration ? 'Replay' : 'Play'} ${label} animation`);
   }
   function tick(now) {
     if (state.visible && !document.hidden && state.previous !== null) state.elapsed = Math.min(duration, state.elapsed + Math.min(now - state.previous, 100));
@@ -455,3 +459,28 @@ const cfgAnimation = primerAnimation('cfg', 18000, progress => {
   ][phase];
 });
 $('cfg-step').addEventListener('click',()=>cfgAnimation.seek(Math.min(1,(Math.floor(cfgAnimation.state.elapsed/18000*30+1e-8)+1)/30)));
+
+// A sourced quotation becomes an explicitly labeled research analogy.
+let quoteStage = '';
+const quoteAnimation = primerAnimation('quote', 7000, progress => {
+  $('quote-progress-fill').style.width = `${progress * 100}%`;
+  const stage = progress < .4 ? 'original' : progress < .7 ? 'terms' : 'final';
+  if (stage === quoteStage) return;
+  quoteStage = stage;
+  $('quote-primer').dataset.quoteStage = stage;
+  refreshQuoteWidths();
+  $('quote-status').textContent = stage === 'original' ? 'APOLLO 11 / ORIGINAL TRANSMISSION' : 'FROM THE MOON / TO IMAGE GENERATION';
+  $('quote-credit').textContent = stage === 'original' ? 'Neil Armstrong · Apollo 11 · 1969' : 'A research analogy inspired by Armstrong’s words';
+  $('quote-readable').textContent = stage === 'original' ? 'That’s one small step for (a) man; one giant leap for mankind.' : stage === 'terms' ? 'That’s one small step in prediction. One giant leap in the image.' : 'A small difference in prediction. A remarkable difference in the image.';
+}, 'quotation transformation');
+
+function refreshQuoteWidths() {
+  const stage = $('quote-primer').dataset.quoteStage;
+  document.querySelectorAll('.quote-swap').forEach(swap => {
+    const destination = stage === 'final' || (stage === 'terms' && swap.classList.contains('quote-target'));
+    const text = swap.querySelector(destination ? '.swap-destination' : '.swap-source');
+    swap.style.width = `${Math.ceil(text.getBoundingClientRect().width)}px`;
+  });
+}
+window.addEventListener('resize', refreshQuoteWidths);
+document.fonts.ready.then(refreshQuoteWidths);

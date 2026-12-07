@@ -2199,3 +2199,124 @@ canvas {
 /* Scope the opening title to autoregressive image generation. */
 #title { font-size: clamp(38px, 6vw, 72px); }
 #title .title-scope { display: block; font-size: clamp(23px, 3vw, 38px); line-height: 1.2; letter-spacing: -.025em; margin-top: 14px; }
+
+/* Lunar field notes: dark flight deck, warm signal, quiet paper for the science. */
+.lunar-theme { --paper: #eeede7; --ink: #1e2b38; --muted: #66737d; --line: #d3d7d8; --night: #101e2d; background: var(--paper); }
+.lunar-theme .site-header { max-width: none; padding-inline: max(28px, calc((100vw - 1196px) / 2)); background: #0b1522; color: #e3e8ea; border-color: #ffffff17; height: 76px; }
+.lunar-theme .wordmark span { color: #8d9eae; }
+.mission-opening { position: relative; isolation: isolate; overflow: hidden; color: #edf0eb; background: radial-gradient(ellipse at 75% 12%,#26384b70,transparent 45%),#0b1522; }
+.mission-opening::before { content: ''; position: absolute; z-index: -2; inset: 0; opacity: .55; background-image: radial-gradient(circle,#cedce7 1px,transparent 1.5px),radial-gradient(circle,#9aaebe .7px,transparent 1.3px),radial-gradient(circle,#dfb88c .7px,transparent 1.2px); background-size: 173px 193px,113px 151px,257px 237px; background-position: 14px 23px,61px 79px,140px 15px; }
+.mission-opening::after { content: ''; position: absolute; z-index: -1; left: -20%; bottom: -360px; width: 140%; height: 500px; border-radius: 50%; border-top: 1px solid #8e9ba95e; background: radial-gradient(ellipse at 33% 9%,#53606b 0 2%,transparent 2.5%),radial-gradient(ellipse at 68% 12%,#586570 0 3%,transparent 3.5%),linear-gradient(#394855,#202f3d); box-shadow: 0 -16px 80px #a1bbd014; }
+.orbital-moon { position: absolute; z-index: -1; top: 55px; right: max(-110px,calc((100vw - 1450px)/2)); width: 330px; height: 330px; border-radius: 50%; opacity: .32; background: radial-gradient(circle at 28% 28%,#d3d7cf,#77828c 47%,#243346 72%); box-shadow: inset -30px -25px 60px #060e19,0 0 100px #7e9ebb10; transform: rotate(-22deg); }
+.orbital-moon i { position: absolute; border-radius: 50%; background: #45515a55; box-shadow: inset 3px 4px 9px #111d2944,2px 2px 4px #e1e6df22; }
+.orbital-moon i:nth-child(1) { width: 65px; height: 60px; top: 50px; left: 73px; }
+.orbital-moon i:nth-child(2) { width: 100px; height: 90px; top: 170px; left: 90px; }
+.orbital-moon i:nth-child(3) { width: 37px; height: 33px; top: 128px; left: 44px; }
+.orbital-moon i:nth-child(4) { width: 50px; height: 45px; top: 102px; left: 190px; }
+.lunar-theme .hero { padding-top: 48px; padding-bottom: 50px; }
+.lunar-theme .hero-heading > .eyebrow { color: #9cacbb; font: 10px ui-monospace,monospace; letter-spacing: .16em; }
+.lunar-theme #title { font-size: clamp(37px,5.6vw,66px); }
+.lunar-theme #title em { color: #e0aa77; }
+.lunar-theme #title .title-scope { color: #d0dae0; font-size: clamp(22px,2.7vw,34px); }
+.lunar-theme .hero-lab { background: #101d2bdc; border: 1px solid #8195aa45; box-shadow: 0 28px 90px #0003; border-radius: 12px; }
+.lunar-theme .hero-footer { color: #a1afbb; }
+.lunar-theme .hero-footer strong,.lunar-theme .read-on { color: #e1e6e5; }
+.lunar-theme .chapter-nav { margin-top: 0; background: #152333f5; border-color: #ffffff18; color: #8c9daf; }
+.lunar-theme .chapter-nav span { color: #aebdca; }
+.lunar-theme .chapter-nav a.current,.lunar-theme .chapter-nav a.current span { color: #e4b181; }
+.lunar-theme .section-number,.lunar-theme .mini-label,.lunar-theme .finding-heading > span { font-family: ui-monospace,SFMono-Regular,monospace; }
+.lunar-theme .chapter-heading { border-left: 2px solid #b5c0c8; padding-left: 22px; }
+.lunar-theme .chapter-heading .section-number { color: #6b7b89; font-size: 10px; letter-spacing: .1em; }
+.lunar-theme .primer-lab,.lunar-theme .metric-guide,.lunar-theme .math-detail-body { background: #e6eaeb; border-color: #ccd4d8; }
+.lunar-theme .metric-guide > .mini-label,.lunar-theme .primer-top .mini-label { color: #637686; }
+.lunar-theme .cfg-branch,.lunar-theme .cfg-prefix-box { background: #f4f5f0; border-color: #cbd3d8; }
+.lunar-theme .cfg-combine { background: #efebe1; }
+.lunar-theme .question { background: #e1e6e8; }
+.lunar-theme .theory-lab,.lunar-theme .reuse-lab { box-shadow: 0 16px 45px #17263712; border: 1px solid #6c829a30; }
+.lunar-theme .optimization-algorithm,.lunar-theme .theorem-card { border-top-color: #7c8f9f; }
+.lunar-theme .ending { position: relative; overflow: hidden; background: #101e2d; border: 1px solid #344858; border-radius: 12px; color: #e8ece8; }
+.lunar-theme .ending::after { content: '◯'; position: absolute; right: -55px; bottom: -190px; font: 430px Georgia,serif; color: #9bafc00c; pointer-events: none; }
+.lunar-theme .ending > p:not(.eyebrow) { color: #aab8c4; }
+.lunar-theme .ending h2 em { color: #e0aa77; }
+/* The quote changes its referents first, then becomes the essay's own analogy. */
+.armstrong-quote { max-width: 860px; margin: 37px auto 38px; padding: 22px 26px 0; text-align: left; border: 1px solid #9aaec033; border-radius: 9px; background: #101d2b99; backdrop-filter: blur(8px); }
+.quote-telemetry { display: flex; align-items: center; gap: 9px; font: 9px ui-monospace,monospace; letter-spacing: .1em; color: #a3b4c3; }
+.transmission-dot { width: 5px; height: 5px; border-radius: 50%; background: #dda574; box-shadow: 0 0 10px #dda57466; }
+.quote-coordinate { margin-left: auto; font-size: 8px; color: #8195a7; white-space: nowrap; }
+.mission-quote { margin: 22px 0 20px; font: 32px/1.55 var(--serif); letter-spacing: -.015em; }
+.quote-line { display: flex; flex-wrap: wrap; column-gap: .22em; }
+.quote-swap { display: inline-grid; vertical-align: bottom; overflow: hidden; }
+.quote-swap > span { grid-area: 1 / 1; transition: opacity .65s,transform .65s cubic-bezier(.22,.7,.2,1); }
+.quote-swap .swap-destination { opacity: 0; transform: translateY(100%); }
+.quote-target { color: #e5b17f; }
+.armstrong-quote[data-quote-stage="terms"] .quote-target .swap-source,.armstrong-quote[data-quote-stage="final"] .swap-source { opacity: 0; transform: translateY(-100%); }
+.armstrong-quote[data-quote-stage="terms"] .quote-target .swap-destination,.armstrong-quote[data-quote-stage="final"] .swap-destination { opacity: 1; transform: translateY(0); }
+.quote-footer { display: flex; justify-content: space-between; gap: 12px; align-items: center; margin-bottom: 18px; }
+.quote-footer > div:first-child { display: flex; flex-direction: column; gap: 4px; }
+#quote-credit { font-size: 10px; color: #b7c3cc; }
+.quote-footer a { color: #849aab; font-size: 9px; }
+.quote-controls { display: flex; gap: 7px; }
+.quote-controls button { color: #b6c6d1; border: 1px solid #70899b4f; border-radius: 4px; background: #142738; padding: 7px 10px; font-size: 9px; white-space: nowrap; }
+.quote-progress { height: 2px; margin-inline: -26px; background: #6a7e8b20; }
+.quote-progress span { height: 100%; display: block; width: 0; background: #cf9a69; }
+/* Touchdown is tied to generation of the first feature, not just a slider setting. */
+.landing-strip { display: flex; gap: 18px; align-items: center; border: 1px solid #71869a38; border-radius: 7px; background: #0c1825; padding: 8px 14px 8px 4px; margin-bottom: 22px; }
+.landing-strip svg { display: block; flex: 0 0 230px; width: 230px; height: auto; overflow: visible; }
+.landing-caption { min-width: 0; }
+.landing-caption .mini-label { font-size: 8px; color: #aebdca; letter-spacing: .08em; }
+.landing-caption strong { display: block; font-size: 13px; color: #e7b282; font-weight: 500; margin: 7px 0 5px; }
+.landing-caption p { color: #8fa3b4; font-size: 10px; line-height: 1.6; margin: 0; }
+.moonwalker { transform: translateX(0); }
+.landing-flag { opacity: 0; transform: scaleY(0); transform-origin: 210px 104px; }
+.landing-dust { opacity: 0; }
+.landing-strip[data-state="landed"] .moonwalker { transform: translateX(130px); animation: moon-touchdown 1s cubic-bezier(.25,.6,.3,1) both; }
+.landing-strip[data-state="landed"] .landing-flag { animation: plant-flag .45s .75s ease-out both; }
+.landing-strip[data-state="landed"] .landing-dust { animation: landing-dust .65s .7s ease-out both; }
+.landing-strip[data-state="landed"] .landing-zone { opacity: .5; }
+.landing-strip[data-state="missed"] .landing-zone { opacity: .05; }
+@keyframes moon-touchdown { 0%{transform:translate(0,0) rotate(0)} 45%{transform:translate(70px,-37px) rotate(-7deg)} 80%{transform:translate(130px,2px) rotate(2deg)} 100%{transform:translate(130px,0) rotate(0)} }
+@keyframes plant-flag { from{opacity:0;transform:translateY(-7px) scaleY(.75)} to{opacity:1;transform:translateY(0) scaleY(1)} }
+@keyframes landing-dust { 0%{opacity:.7;transform:translateY(0)} 100%{opacity:0;transform:translateY(-8px)} }
+@media(max-width:800px) {
+ .mission-quote { font-size: 27px; }
+ .landing-strip { flex-direction: column; align-items: flex-start; gap: 5px; padding: 10px 14px 14px; }
+ .landing-strip svg { width: 100%; max-width: 250px; flex-basis: auto; align-self: center; }
+}
+@media(max-width:560px) {
+ .lunar-theme .site-header { padding-inline: 20px; height: 65px; }
+ .lunar-theme .hero { padding-top: 36px; }
+ .lunar-theme .hero-heading > .eyebrow { font-size: 8px; line-height: 1.8; letter-spacing: .1em; }
+ .orbital-moon { width: 220px; height: 220px; right: -120px; top: 30px; }
+ .armstrong-quote { padding: 18px 15px 0; margin: 28px 0; }
+ .mission-quote { font-size: 24px; line-height: 1.4; margin: 20px 0; }
+ .quote-line + .quote-line { margin-top: 14px; }
+ .quote-telemetry { font-size: 7px; letter-spacing: .04em; }
+ .quote-coordinate { display: none; }
+ .quote-footer { flex-direction: column; align-items: flex-start; gap: 13px; }
+ .quote-controls button { padding: 9px 12px; }
+ .quote-progress { margin-inline: -15px; }
+ .lunar-theme .chapter-heading { padding-left: 15px; }
+ .lunar-theme .ending { margin-inline: 16px; padding-inline: 20px; }
+ .lunar-theme .ending h2 { font-size: 39px; }
+ .landing-caption strong { font-size: 12px; }
+ .theory-lab .lab-top > .mini-label { font-size: 8px; }
+}
+@media(prefers-reduced-motion:reduce) {
+ .quote-swap > span { transition: none; }
+ .landing-strip[data-state="landed"] .moonwalker { animation: none; transform: translateX(130px); }
+ .landing-strip[data-state="landed"] .landing-flag { animation: none; opacity: 1; transform: none; }
+ .landing-strip[data-state="landed"] .landing-dust { animation: none; }
+}
+
+/* Let each phrase occupy its actual width while its replacement slides into place. */
+.quote-swap { display: inline-block; position: relative; height: 1.55em; transition: width .65s cubic-bezier(.22,.7,.2,1); }
+.quote-swap > span { display: block; position: absolute; left: 0; top: 0; width: max-content; white-space: nowrap; }
+.generation-view > .landing-strip { margin: 14px 0 0; }
+@media(max-width:560px) {
+  .mission-quote { font-size: clamp(20px,6vw,24px); }
+  .landing-strip { flex-direction: row; gap: 10px; padding: 8px; }
+  .landing-strip svg { width: 125px; flex: 0 0 125px; }
+  .landing-caption .mini-label { font-size: 7px; }
+  .landing-caption p { font-size: 9px; }
+}
+@media(prefers-reduced-motion:reduce) { .quote-swap { transition: none; } }
