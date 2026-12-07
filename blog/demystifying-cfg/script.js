@@ -98,6 +98,7 @@ const TOTAL = 144, START = 50, COLS = 12;
 let featureLength = 12, guidance = 1, step = 1, playing = false;
 const background = '#779b9e', feature = '#dfad80';
 let theoryVisible = false, theoryFrame = null, previousFrameTime = null, frameElapsed = 0;
+let motionActive = false, flightSequence = [];
 function targetSequence() {
   return Array.from({ length: TOTAL }, (_, i) => i >= START && i < START + featureLength ? 1 : 0);
 }
@@ -174,21 +175,67 @@ const logitRows = ['Conditional logits', 'Unconditional logits', 'Logit differen
   });
   row.append(label, stack); $('score-bars').append(row); return { row, bars };
 });
+function isFeatureBoundary(position = step) { return position === START || position === START + featureLength; }
+function isFlightTransition(position = step) { return isFeatureBoundary(position) || position === START + 1 || position === START + featureLength + 1; }
+function tokenDuration(position = step) {
+  if (isFeatureBoundary(position)) return 2800;
+  if (position === START + 1 || position === START + featureLength + 1) return 1600;
+  return position > START && position < START + featureLength ? 280 : 135;
+}
+function flightFraction() { return motionActive && !reducedMotion.matches ? Math.min(1, frameElapsed / tokenDuration()) : 1; }
+function logitVectors(sequence, position) {
+  const logits = nextScores(sequence.slice(0, Math.min(position, TOTAL - 1)));
+  return [logits.conditional, logits.unconditional, logits.conditional.map((n, i) => n - logits.unconditional[i]), guidedScores(logits, guidance)];
+}
 function renderLogits(sequence) {
-  const prefix = sequence.slice(0, Math.min(step, TOTAL - 1));
-  const logits = nextScores(prefix);
-  const difference = logits.conditional.map((n, i) => n - logits.unconditional[i]);
-  const guided = guidedScores(logits, guidance);
-  [logits.conditional, logits.unconditional, difference, guided].forEach((values, rowIndex) => {
-    logitRows[rowIndex].bars.forEach((bar, i) => { bar.style.width = `${values[i] / 6 * 95}%`; });
-    const ranking = values[0] === values[1] ? 'equal' : values[1] > values[0] ? 'feature higher' : 'background higher';
+  const current = logitVectors(sequence, step);
+  const fraction = isFlightTransition() && motionActive && !reducedMotion.matches ? Math.min(1, flightFraction() / .72) : 1;
+  const previous = fraction < 1 ? logitVectors(sequence, step - 1) : current;
+  const ease = fraction * fraction * (3 - 2 * fraction);
+  current.forEach((values, rowIndex) => {
+    const shown = values.map((n, i) => previous[rowIndex][i] + (n - previous[rowIndex][i]) * ease);
+    logitRows[rowIndex].bars.forEach((bar, i) => { bar.style.width = `${shown[i] / 6 * 95}%`; });
+    const ranking = shown[0] === shown[1] ? 'equal' : shown[1] > shown[0] ? 'feature higher' : 'background higher';
     logitRows[rowIndex].row.setAttribute('aria-label', `${logitRows[rowIndex].row.firstChild.textContent}: ${ranking}`);
   });
-  $('score-title').textContent = step === TOTAL ? 'Final-token logits' : 'Next-token logits';
-  $('decision-verdict').textContent = step === TOTAL ? 'Sequence complete · replay or inspect a boundary' : `Next token → ${guided[1] > guided[0] ? 'feature' : 'background'}${guided[1] === guided[0] ? ' (tie: background wins in this demo)' : ''}`;
+  $('score-title').textContent = 'Next-token logit';
+  const guided = current[3];
+  $('decision-verdict').textContent = step === TOTAL ? 'Sequence complete · replay or inspect a boundary' : fraction < 1 ? 'Slow motion · resolving the next token' : `Next token → ${guided[1] > guided[0] ? 'feature' : 'background'}${guided[1] === guided[0] ? ' (tie: background wins in this demo)' : ''}`;
+}
+function renderFlight(sequence) {
+  const scene = $('lunar-landing'), q = flightFraction(), ease = q * q * (3 - 2 * q);
+  const entered = step > START && sequence[START] === 1;
+  const phase = step < START ? 0 : step < START + featureLength ? 1 : 2;
+  const slow = isFlightTransition();
+  $('theory-lab').dataset.slowMotion = String(slow && motionActive);
+  $('theory-lab').dataset.motionActive = String(motionActive);
+  scene.dataset.phase = phase;
+  scene.dataset.state = step <= START ? 'approach' : !entered ? 'missed' : phase === 1 ? 'surface' : 'orbit';
+  let x = 0, y = 0, flag = 0;
+  if (step < START) {
+    const cruise = Math.min(1, (step - 1 + q) / (START - 1));
+    x = 12 + 25 * cruise; y = -18 - 4 * Math.sin(cruise * Math.PI);
+  } else if (step === START) {
+    x = 37 + (sequence[START] === 1 ? 60 * ease : 0); y = -18 - 10 * Math.sin(q * Math.PI);
+  } else if (!entered) { x = 37; y = -18; }
+  else if (step === START + 1) { x = 97 + 33 * ease; y = -18 * (1 - ease); flag = Math.max(0, (q - .65) / .35); }
+  else if (step < START + featureLength) {
+    const walk = Math.min(1, (step - START - 1 + q) / Math.max(1, featureLength - 1));
+    x = 130 + 20 * walk; y = -3 * Math.abs(Math.sin(walk * Math.PI * 3)); flag = 1;
+  } else if (step === START + featureLength) { x = 150; y = -6 * Math.sin(q * Math.PI); flag = 1; }
+  else if (step === START + featureLength + 1) { x = 150 + 45 * ease; y = -24 * ease - 10 * Math.sin(q * Math.PI); flag = 1; }
+  else { const orbit = (step - START - featureLength + q) / (TOTAL - START - featureLength); x = 195 + 6 * Math.sin(orbit * Math.PI); y = -24 - 3 * Math.sin(orbit * Math.PI * 2); flag = 1; }
+  scene.querySelector('.moonwalker').style.transform = `translate(${x}px, ${y}px)`;
+  const planted = scene.querySelector('.landing-flag'); planted.style.opacity = flag; planted.style.transform = `translateY(${-6 * (1 - flag)}px) scaleY(${.8 + .2 * flag})`;
+  scene.querySelector('.landing-zone').style.opacity = entered ? .45 : .1;
+  $('landing-phase').textContent = ['01 / APPROACH · BEFORE THE FEATURE','02 / LUNAR SURFACE · GENERATE THE FEATURE','03 / RETURN TO ORBIT · AFTER THE FEATURE'][phase];
+  $('flight-tempo').textContent = slow ? 'Slow motion' : phase === 1 ? 'Lunar exploration' : 'Cruise';
+  $('landing-status').textContent = !entered && step > START ? 'No touchdown: the feature is missing' : phase === 0 ? 'Approaching the landing site' : step === START ? sequence[START] === 1 ? 'A slow descent into the first feature' : 'Hovering at the feature boundary' : phase === 1 ? 'Touch down, plant the flag, explore' : 'Lift off; return to the background';
+  $('landing-copy').textContent = !entered && step > START ? 'The model keeps repeating background tokens.' : phase === 0 ? 'Background tokens carry the sequence toward its feature boundary.' : phase === 1 ? 'The first feature changes the prefix. Repetition builds the rest of the block.' : 'The feature block is complete. Background tokens resume; the flag stays behind.';
 }
 function renderTheory() {
   const target = targetSequence(), plain = generate(0), guided = generate(guidance);
+  flightSequence = guided;
   document.documentElement.style.setProperty('--background', background);
   document.documentElement.style.setProperty('--feature', feature);
   drawGrid('target-grid', target, step, true);drawGrid('plain-grid', plain, step);drawGrid('guided-grid', guided, step);drawSequence(guided);
@@ -205,22 +252,20 @@ function renderTheory() {
   $('plain-result').textContent = step === TOTAL ? 'Incorrect · the feature is missing' : 'Repeating the background';
   $('guided-result').textContent = step === TOTAL ? match ? 'Correct · exact target recovered' : 'Incorrect · the feature is missing' : step <= START ? 'Waiting for the feature boundary' : guided[START] ? 'Feature introduced · continuing' : 'Missed the feature · repeating';
   const info = phaseInfo(guided);$('phase-label').textContent = info[0];$('phase-title').textContent = info[1];$('phase-copy').textContent = info[2];
-  const phase = step < START ? 0 : step === START ? 1 : step < START + featureLength ? 2 : 3;
+  const phase = step < START ? 0 : step < START + featureLength ? 1 : 2;
   document.querySelectorAll('[data-step]').forEach((button, i) => { button.classList.toggle('active', i === phase);button.setAttribute('aria-pressed', String(i === phase)); });
-  const landingState = step <= START ? 'approach' : guided[START] ? 'landed' : 'missed';
-  if ($('lunar-landing').dataset.state !== landingState) $('lunar-landing').dataset.state = landingState;
-  $('landing-status').textContent = landingState === 'landed' ? 'First feature planted' : landingState === 'missed' ? 'Still repeating the background' : step === START ? 'One token before touchdown' : 'Approaching the transition';
-  $('landing-copy').textContent = landingState === 'landed' ? 'The feature is now in the prefix. Repetition can carry it forward.' : landingState === 'missed' ? 'No feature entered the prefix, so no flag is planted. Try more guidance.' : 'The flag marks the first feature token entering the prefix.';
+  renderFlight(guided);
   renderLogits(guided);
 }
 function setTheoryPlaying(value) {
-  playing = value; previousFrameTime = null; frameElapsed = 0;
+  playing = value; previousFrameTime = null;
+  if (value) motionActive = true;
   if (theoryFrame !== null) cancelAnimationFrame(theoryFrame);
   theoryFrame = playing ? requestAnimationFrame(advanceTheory) : null;
 }
-function jumpTo(position) { setTheoryPlaying(false); step = position; renderTheory(); }
+function jumpTo(position) { setTheoryPlaying(false); step = position; frameElapsed = 0; motionActive = false; renderTheory(); }
 $('theory-play').addEventListener('click', () => {
-  if (step === TOTAL) step = 1;
+  if (step === TOTAL) { step = 1; frameElapsed = 0; }
   setTheoryPlaying(!playing); renderTheory();
 });
 $('theory-step').addEventListener('click', () => jumpTo(Math.min(TOTAL, step + 1)));
@@ -233,80 +278,124 @@ $('feature-length').addEventListener('input', (event) => { featureLength = +even
 new IntersectionObserver(([entry]) => { theoryVisible = entry.isIntersecting; }).observe($('theory-lab'));
 function advanceTheory(timestamp) {
   if (!playing) { theoryFrame = null; return; }
-  if (!theoryVisible || document.hidden) { previousFrameTime = null; frameElapsed = 0; }
+  if (!theoryVisible || document.hidden) previousFrameTime = null;
   else {
-    if (previousFrameTime !== null) frameElapsed += Math.min(timestamp - previousFrameTime, 180);
+    if (previousFrameTime !== null) frameElapsed += Math.min(timestamp - previousFrameTime, 100);
     previousFrameTime = timestamp;
-    if (frameElapsed >= 90) {
-      const advance = Math.floor(frameElapsed / 90); frameElapsed %= 90;
-      step = Math.min(TOTAL, step + advance);
-      if (step === TOTAL) playing = false;
+    if (frameElapsed >= tokenDuration()) {
+      frameElapsed -= tokenDuration(); step = Math.min(TOTAL, step + 1);
+      if (step === TOTAL) { playing = false; motionActive = false; }
       renderTheory();
-    }
+    } else { renderFlight(flightSequence); if (isFlightTransition()) renderLogits(flightSequence); }
   }
   theoryFrame = playing ? requestAnimationFrame(advanceTheory) : null;
 }
 renderTheory();
 
-const weights = [0.18, 0.22, 0.08, 0.12, 0.16, 0.10, 0.09, 0.05];
-const visualMass = weights.slice(2).reduce((a, b) => a + b, 0);
-let reuseStage = 0, reuseTimer = null, reuseVisible = false, reuseStarted = false;
-const attentionCells = weights.map((_, i) => {
-  const cell = document.createElement('div');cell.className = 'attention-cell' + (i < 2 ? ' text-cell' : '');
-  const value = document.createElement('b'), box = document.createElement('div'), fill = document.createElement('div'), label = document.createElement('small');
-  box.className = 'weight-box';fill.className = 'weight-fill';box.append(fill);label.textContent = i < 2 ? `text ${i + 1}` : `visual ${i - 1}`;
-  cell.append(value, box, label);$('attention-row').append(cell);return {value, fill};
+// Standard-CFG reference maps and the conditional copy used by AttnReuse.
+const conditionalWeights = [
+  [.18,.22,.08,.12,.16,.10,.09,.05],
+  [.12,.15,.10,.18,.12,.15,.11,.07],
+  [.09,.13,.14,.11,.19,.12,.13,.09]
+];
+const unconditionalWeights = [
+  [.025,.015,.13,.19,.24,.16,.15,.09],
+  [.02,.02,.14,.24,.16,.21,.13,.08],
+  [.015,.025,.17,.14,.24,.15,.15,.11]
+];
+const reusedWeights = conditionalWeights.map(row => { const mass = row.slice(2).reduce((a,b)=>a+b,0); return row.map((v,i)=>i<2?0:v/mass); });
+let reuseStage = 0, reuseTimer = null, reuseVisible = false, reuseStarted = false, reuseElapsed = 0, reusePrevious = null, normalizeOverride = null;
+const reuseDurations = [3800,3200,6500,4500,3500];
+function makeAttentionMap(id, rows, emptyText = false) {
+  const root = $(id);
+  rows.forEach(row => row.forEach((value,i)=>{
+    const cell=document.createElement('i');cell.className=i<2?'attention-text-key':'attention-visual-key';
+    cell.style.background=i<2 ? emptyText?'#718595':'#d6a16f' : '#7aafa9';
+    cell.style.opacity=.12+Math.min(1,value/.3)*.88;
+    if(value===0)cell.style.opacity='.06'; root.append(cell);
+  }));
+}
+makeAttentionMap('conditional-attention-map',conditionalWeights);
+makeAttentionMap('unconditional-attention-map',unconditionalWeights,true);
+makeAttentionMap('replacement-attention-map',reusedWeights,true);
+const workingCells = conditionalWeights[0].map((value,i)=>{
+  const cell=document.createElement('i');cell.className=i<2?'working-text':'working-visual';
+  $('working-attention-row').append(cell);return cell;
 });
+for(const [id,row] of [['masked-attention-mass',conditionalWeights[0]],['normalized-attention-mass',reusedWeights[0]]]) {
+  row.slice(2).forEach((value,i)=>{const segment=document.createElement('i');segment.style.width=`${value*100}%`;segment.style.background=`hsl(${167+i*5} 22% ${40+i*5}%)`;
+  $(id).append(segment);});
+}
+function setNormalizeVisible(open) {
+  $('normalize-popover').hidden=!open;$('normalize-toggle').setAttribute('aria-expanded',String(open));
+  $('normalize-toggle').textContent=open?'Hide normalization −':'Why normalize? ＋';
+}
 function renderReuse() {
-  const values = weights.map((n, i) => reuseStage === 0 ? n : i < 2 ? 0 : reuseStage === 1 ? n : n / visualMass);
-  attentionCells.forEach((cell, i) => {cell.value.textContent = values[i].toFixed(2);cell.fill.style.height = `${values[i] / .3 * 100}%`;});
-  setLatex('reuse-sum', String.raw`\text{Row sum}=${values.reduce((a, b) => a + b, 0).toFixed(2)}`);
-  setLatex('reuse-equation', [
-    String.raw`A^{\mathrm{cond}}`,
+  $('reuse-lab').dataset.stage=reuseStage;
+  const stageWeights=reuseStage<2?conditionalWeights[0]:reusedWeights[0];
+  workingCells.forEach((cell,i)=>{
+    const masked=reuseStage>=1&&i<2;cell.style.opacity=masked?.08:1;
+    cell.style.setProperty('--weight-height',`${stageWeights[i]/.3*100}%`);
+    cell.classList.toggle('masked',masked);
+  });
+  $('working-copy-label').textContent=['Conditional weights','Text entries removed','Visual weights renormalized','Multiply by conditional values','Ready to replace the attention output'][reuseStage];
+  $('reuse-operation').textContent=['Compare the visual patterns','Copy the conditional weights; remove text','Keep the pattern, restore its full weight','Use the conditional value vectors','Replace the unconditional attention output'][reuseStage];
+  const replaced=reuseStage===4;
+  $('unconditional-title').textContent=replaced?'Reuse this output instead.':'Similar visual attention.';
+  $('unconditional-subtitle').textContent=replaced?'Skip standard attention here; the rest of the branch continues.':'Standard CFG reference: its own attention computation.';
+  $('unconditional-output-label').textContent=replaced?'Replacement output':'Unconditional output';
+  setLatex('unconditional-output-equation',replaced?String.raw`A^{\mathrm{reuse}}V^{\mathrm{cond}}`:String.raw`A^{\mathrm{uncond}}V^{\mathrm{uncond}}`);
+  document.querySelector('.reuse-replacement').setAttribute('aria-hidden',String(!replaced));
+  document.querySelector('.unconditional-reference').setAttribute('aria-hidden',String(replaced));
+  setNormalizeVisible(normalizeOverride ?? (reuseStage>=2));
+  setLatex('reuse-equation',[
+    String.raw`A^{\mathrm{cond}},\ A^{\mathrm{uncond}}`,
     String.raw`\widetilde A=A^{\mathrm{cond}}\odot M_{\mathrm{vis}}`,
     String.raw`A^{\mathrm{reuse}}_{ij}=\frac{\widetilde A_{ij}}{\sum_k\widetilde A_{ik}}`,
     String.raw`O^{\mathrm{reuse}}=A^{\mathrm{reuse}}V^{\mathrm{cond}}`,
     String.raw`O^{\mathrm{reuse}}\approx O^{\mathrm{uncond}}`
   ][reuseStage]);
-  const reuseCopy = [
-    String.raw`Compute the conditional attention weights \(A^{\mathrm{cond}}\) and value vectors \(V^{\mathrm{cond}}\). Cache both for reuse. Orange entries attend to text; green entries attend to visual tokens.`,
-    'Mask out the text-token keys: their weights become zero. The visual weights remain unchanged, but now sum to only 0.60.',
-    String.raw`Normalize over visual keys only. Dividing every remaining weight by 0.60 restores a row sum of 1. This gives the reused attention weights \(A^{\mathrm{reuse}}\).`,
-    String.raw`Multiply the reused weights by the conditional value vectors \(V^{\mathrm{cond}}\). This weighted sum produces the reusable attention output, without computing a fresh unconditional attention row.`,
-    'Pass that output into the unconditional branch at this selected layer. It replaces the standard unconditional attention computation here; the rest of the branch continues to produce approximate unconditional logits for CFG.'
+  $('reuse-explanation').textContent=[
+    'Both branches use the same visual prefix. Their attention to visual tokens is similar, though not identical; these are schematic reference patterns.',
+    'Work on a copy of the conditional weights. Mask its text entries; keep the original conditional computation intact.',
+    'The remaining weights retain their relative pattern. Renormalization makes them a complete distribution over visual keys again.',
+    'Apply the renormalized weights to the cached conditional values. This produces an approximation to the unconditional attention output.',
+    'Use that approximation in the unconditional branch at this selected layer. Its standard attention computation is bypassed; later computation continues normally.'
   ][reuseStage];
-  $('reuse-explanation').textContent = reuseCopy;
-  renderLatexIn($('reuse-explanation'));
-  $('reuse-lab').dataset.stage = reuseStage;
-  $('flow-weight-label').textContent = ['Conditional weights', 'Text weights → zero', 'Reused weights', 'Reused weights', 'Reused weights'][reuseStage];
-  $('flow-skip-label').textContent = reuseStage === 4 ? 'bypassed in this layer' : 'standard CFG computation';
-  document.querySelectorAll('[data-reuse]').forEach((b) => {b.classList.toggle('active', +b.dataset.reuse === reuseStage);b.setAttribute('aria-pressed', String(+b.dataset.reuse === reuseStage));});
+  document.querySelectorAll('[data-reuse]').forEach(button=>{const active=+button.dataset.reuse===reuseStage;button.classList.toggle('active',active);button.setAttribute('aria-pressed',String(active));});
 }
 function stopReuse() {
-  clearInterval(reuseTimer); reuseTimer = null;
+  cancelAnimationFrame(reuseTimer);reuseTimer=null;reusePrevious=null;
   $('reuse-lab').classList.remove('is-playing');
-  $('reuse-play').textContent = reuseStage === 4 ? '↺ Replay animation' : '▶ Play animation';
+  $('reuse-play').textContent=reuseStage===4?'↺ Replay animation':'▶ Play animation';
+}
+function tickReuse(time) {
+  if(reuseVisible&&!document.hidden) {
+    if(reusePrevious!==null)reuseElapsed+=Math.min(100,time-reusePrevious);
+    reusePrevious=time;
+    if(reuseElapsed>=reuseDurations[reuseStage]) {
+      reuseElapsed=0;
+      if(reuseStage===4){stopReuse();return;}
+      reuseStage++;renderReuse();
+    }
+  } else reusePrevious=null;
+  reuseTimer=requestAnimationFrame(tickReuse);
 }
 function startReuse() {
-  reuseStarted = true;
-  if (reuseStage === 4) reuseStage = 0;
-  renderReuse(); $('reuse-lab').classList.add('is-playing');
-  $('reuse-play').textContent = 'Ⅱ Pause';
-  reuseTimer = setInterval(() => {
-    if (!reuseVisible || document.hidden) return;
-    if (reuseStage === 4) { stopReuse(); return; }
-    reuseStage++; renderReuse();
-  }, 2200);
+  reuseStarted=true;
+  if(reuseStage===4){reuseStage=0;reuseElapsed=0;normalizeOverride=null;}
+  renderReuse();$('reuse-lab').classList.add('is-playing');$('reuse-play').textContent='Ⅱ Pause';
+  reusePrevious=null;reuseTimer=requestAnimationFrame(tickReuse);
 }
-document.querySelectorAll('[data-reuse]').forEach((b) => b.addEventListener('click', () => {
-  reuseStarted = true; stopReuse(); reuseStage = +b.dataset.reuse; renderReuse(); stopReuse();
+document.querySelectorAll('[data-reuse]').forEach(button=>button.addEventListener('click',()=>{
+  reuseStarted=true;stopReuse();reuseStage=+button.dataset.reuse;reuseElapsed=0;normalizeOverride=null;renderReuse();stopReuse();
 }));
-$('reuse-play').addEventListener('click', () => { if (reuseTimer) stopReuse(); else startReuse(); });
-new IntersectionObserver(([entry]) => {
-  reuseVisible = entry.isIntersecting;
-  if (reuseVisible && !reuseStarted && !reducedMotion.matches) startReuse();
-}, {threshold: 0.3}).observe($('reuse-lab'));
+$('normalize-toggle').addEventListener('click',()=>{normalizeOverride=$('normalize-popover').hidden;setNormalizeVisible(normalizeOverride);});
+$('normalize-close').addEventListener('click',()=>{normalizeOverride=false;setNormalizeVisible(false);$('normalize-toggle').focus();});
+$('reuse-play').addEventListener('click',()=>{if(reuseTimer!==null)stopReuse();else startReuse();});
+new IntersectionObserver(([entry])=>{reuseVisible=entry.isIntersecting;if(reuseVisible&&!reuseStarted&&!reducedMotion.matches)startReuse();},{threshold:.2}).observe($('reuse-lab'));
 renderReuse();
+
 const results = { '0': [['Emu3', 76.7, 74.7], ['Janus-Pro 7B', 83.3, 82.3], ['Lumina-GPT 2.0', 52.3, 52.2]], '1': [['Emu3', 80.6, 80.4], ['Janus-Pro 7B', 84.1, 82.0], ['Lumina-GPT 2.0', 84.3, 83.7]] };
 function renderResults() {
   $('results-body').replaceChildren(...results[$('results-temperature').value].map((row) => {
@@ -462,22 +551,23 @@ $('cfg-step').addEventListener('click',()=>cfgAnimation.seek(Math.min(1,(Math.fl
 
 // A sourced quotation becomes an explicitly labeled research analogy.
 let quoteStage = '';
-const quoteAnimation = primerAnimation('quote', 7000, progress => {
+const quoteAnimation = primerAnimation('quote', 19000, progress => {
   $('quote-progress-fill').style.width = `${progress * 100}%`;
-  const stage = progress < .4 ? 'original' : progress < .7 ? 'terms' : 'final';
+  const seconds = progress * 19;
+  const stage = seconds < 6 ? 'original' : seconds < 9.5 ? 'prediction' : seconds < 14 ? 'terms' : 'final';
   if (stage === quoteStage) return;
   quoteStage = stage;
   $('quote-primer').dataset.quoteStage = stage;
   refreshQuoteWidths();
   $('quote-status').textContent = stage === 'original' ? 'APOLLO 11 / ORIGINAL TRANSMISSION' : 'FROM THE MOON / TO IMAGE GENERATION';
   $('quote-credit').textContent = stage === 'original' ? 'Neil Armstrong · Apollo 11 · 1969' : 'A research analogy inspired by Armstrong’s words';
-  $('quote-readable').textContent = stage === 'original' ? 'That’s one small step for (a) man; one giant leap for mankind.' : stage === 'terms' ? 'That’s one small step in prediction. One giant leap in the image.' : 'A small difference in prediction. A remarkable difference in the image.';
+  $('quote-readable').textContent = stage === 'original' ? 'That’s one small step for (a) man; one giant leap for mankind.' : stage === 'prediction' ? 'That’s one small step in prediction. One giant leap for mankind.' : stage === 'terms' ? 'That’s one small step in prediction. One giant leap in the image.' : 'A small difference in prediction. A remarkable difference in the image.';
 }, 'quotation transformation');
 
 function refreshQuoteWidths() {
   const stage = $('quote-primer').dataset.quoteStage;
   document.querySelectorAll('.quote-swap').forEach(swap => {
-    const destination = stage === 'final' || (stage === 'terms' && swap.classList.contains('quote-target'));
+    const destination = stage === 'final' || (stage === 'terms' && swap.classList.contains('quote-target')) || (stage === 'prediction' && swap.dataset.quotePart === 'prediction');
     const text = swap.querySelector(destination ? '.swap-destination' : '.swap-source');
     swap.style.width = `${Math.ceil(text.getBoundingClientRect().width)}px`;
   });
