@@ -38,7 +38,7 @@ function heroCode(index) {
 function drawHeroTokens(mode) {
   const canvas=$('hero-'+mode+'-tokens'), ctx=canvas.getContext('2d');
   ctx.clearRect(0,0,canvas.width,canvas.height);
-  const cellStep = mode === 'guided' ? 21 : 15;
+  const cellStep = 21;
   const gridSize = 16 * cellStep;
   const gridLeft = (canvas.width - gridSize) / 2;
   const gridTop = 43 + (336 - gridSize) / 2;
