@@ -2195,3 +2195,7 @@ canvas {
   #ar-diagram .decoder-label { font-size: 13px; }
   .ar-decoded span { font-size: 8px; }
 }
+
+/* Scope the opening title to autoregressive image generation. */
+#title { font-size: clamp(38px, 6vw, 72px); }
+#title .title-scope { display: block; font-size: clamp(23px, 3vw, 38px); line-height: 1.2; letter-spacing: -.025em; margin-top: 14px; }

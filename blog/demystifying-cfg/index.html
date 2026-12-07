@@ -3,17 +3,17 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%277%27 fill=%27%2314252d%27/%3E%3Ccircle cx=%2716%27 cy=%2716%27 r=%278%27 fill=%27%23dfad80%27/%3E%3C/svg%3E">
-<title>Why Guidance Works · An Interactive Essay</title>
+<title>Why Guidance Works in Autoregressive Image Generation</title>
 <meta name="description" content="An interactive explanation of classifier-free guidance in autoregressive image generation: empirical evidence, a visual theory, and Attention Weight Reuse.">
-<meta property="og:title" content="Why Guidance Works"><meta property="og:description" content="The repetition bias hiding inside image generation—and how CFG unlocks the signal."><meta property="og:type" content="article"><meta property="og:image" content="https://zhilingzhou7.github.io/blog/demystifying-cfg/assets/lumina-oranges-cfg.webp">
-<link rel="canonical" href="https://zhilingzhou7.github.io/blog/demystifying-cfg/"><link rel="stylesheet" href="assets/katex/katex.min.css"><link rel="stylesheet" href="style.css?v=09d6afd6f46d"><script src="assets/katex/katex.min.js" defer></script><script src="assets/katex/contrib/auto-render.min.js" defer></script><script src="script.js?v=07f1eb4c028c" defer></script>
+<meta property="og:title" content="Why Guidance Works in Autoregressive Image Generation"><meta property="og:description" content="The repetition bias in autoregressive image generation—and how CFG reveals the texture signal."><meta property="og:type" content="article"><meta property="og:image" content="https://zhilingzhou7.github.io/blog/demystifying-cfg/assets/lumina-oranges-cfg.webp">
+<link rel="canonical" href="https://zhilingzhou7.github.io/blog/demystifying-cfg/"><link rel="stylesheet" href="assets/katex/katex.min.css"><link rel="stylesheet" href="style.css?v=1442436ec2a9"><script src="assets/katex/katex.min.js" defer></script><script src="assets/katex/contrib/auto-render.min.js" defer></script><script src="script.js?v=07f1eb4c028c" defer></script>
 </head>
 <body>
 <a class="skip" href="#intro">Skip to the essay</a>
 <header class="site-header"><a class="wordmark" href="/">ZHILING ZHOU <span>/ RESEARCH NOTES</span></a><a class="paper-link" href="/papers/Classifier_Free_Guidance_Neurips.pdf">Read the paper ↗</a></header>
 <main>
 <section class="hero" aria-labelledby="title">
-<div class="hero-heading"><p class="eyebrow"><span class="signal"></span> AN INTERACTIVE EXPLAINER · 8 MIN READ</p><h1 id="title">Why <em>guidance</em> works.</h1><p class="dek">A small difference in prediction.<br>A remarkable difference in the image.</p></div>
+<div class="hero-heading"><p class="eyebrow"><span class="signal"></span> AN INTERACTIVE EXPLAINER · 8 MIN READ</p><h1 id="title">Why <em>guidance</em> works <span class="title-scope">in autoregressive image generation.</span></h1><p class="dek">A small difference in prediction.<br>A remarkable difference in the image.</p></div>
 <div class="hero-lab" id="hero-lab">
 <div class="lab-top"><span class="mini-label">AUTOREGRESSIVE IMAGE GENERATION</span><span class="live-status"><i></i> <span id="hero-status">Generating</span></span></div>
 <div class="prompt-pill"><span>PROMPT</span> “A glass bowl filled with oranges on a table.”</div>
