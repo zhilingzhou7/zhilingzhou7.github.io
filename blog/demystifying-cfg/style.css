@@ -2246,7 +2246,7 @@ canvas {
 .mission-quote { margin: 22px 0 20px; font: 32px/1.55 var(--serif); letter-spacing: -.015em; }
 .quote-line { display: flex; flex-wrap: wrap; column-gap: .22em; }
 .quote-swap { display: inline-grid; vertical-align: bottom; overflow: hidden; }
-.quote-swap > span { grid-area: 1 / 1; transition: opacity .65s,transform .65s cubic-bezier(.22,.7,.2,1); }
+.quote-swap > span { grid-area: 1 / 1; transition: opacity .55s,transform .55s cubic-bezier(.22,.7,.2,1); }
 .quote-swap .swap-destination { opacity: 0; transform: translateY(100%); }
 .quote-target { color: #e5b17f; }
 .armstrong-quote[data-quote-stage="terms"] .quote-target .swap-source,.armstrong-quote[data-quote-stage="final"] .swap-source { opacity: 0; transform: translateY(-100%); }
@@ -2309,7 +2309,7 @@ canvas {
 }
 
 /* Let each phrase occupy its actual width while its replacement slides into place. */
-.quote-swap { display: inline-block; position: relative; height: 1.55em; transition: width .65s cubic-bezier(.22,.7,.2,1); }
+.quote-swap { display: inline-block; position: relative; height: 1.55em; transition: width .55s cubic-bezier(.22,.7,.2,1); }
 .quote-swap > span { display: block; position: absolute; left: 0; top: 0; width: max-content; white-space: nowrap; }
 .generation-view > .landing-strip { margin: 14px 0 0; }
 @media(max-width:560px) {

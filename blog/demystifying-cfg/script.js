@@ -551,7 +551,7 @@ $('cfg-step').addEventListener('click',()=>cfgAnimation.seek(Math.min(1,(Math.fl
 
 // A sourced quotation becomes an explicitly labeled research analogy.
 let quoteStage = '';
-const quoteAnimation = primerAnimation('quote', 7000, progress => {
+const quoteAnimation = primerAnimation('quote', 6000, progress => {
   $('quote-progress-fill').style.width = `${progress * 100}%`;
   const stage = progress < .4 ? 'original' : progress < .7 ? 'terms' : 'final';
   if (stage === quoteStage) return;

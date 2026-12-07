@@ -107,3 +107,5 @@ Validated in offline headless Chrome: real-time quote holds and staggered transi
 ## Timing and matrix alignment refinement
 
 The opening is restored to its original seven-second sequence: original quote until 2.8 seconds, referent replacement, then the final analogy at 4.9 seconds. Phrase transitions take 650 ms. Regular Generation Lab tokens now take 90 ms, including the feature interior; the 2.8-second boundary and 1.6-second touchdown/lift-off segments remain unchanged. Attention branch cards share their desktop grid rows and constrain their content to one equal-width column, aligning the two attention matrices regardless of title wrapping or replacement state. On mobile the cards stack with equal matrix dimensions.
+
+The subsequent quote-only pacing adjustment shortens playback to six seconds (original wording until 2.4 seconds, final analogy at 4.2 seconds), with 550 ms phrase transitions.
