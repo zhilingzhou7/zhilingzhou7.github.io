@@ -37,13 +37,17 @@ function heroCode(index) {
 }
 function drawHeroTokens(mode) {
   const canvas=$('hero-'+mode+'-tokens'), ctx=canvas.getContext('2d');
-  ctx.clearRect(0,0,512,292);
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  const cellStep = mode === 'guided' ? 21 : 15;
+  const gridSize = 16 * cellStep;
+  const gridLeft = (canvas.width - gridSize) / 2;
+  const gridTop = 43 + (336 - gridSize) / 2;
   for(let i=0;i<256;i++) {
     const color=i<heroCount ? mode==='plain' ? '#929b9c' : heroCodeColors[heroCode(i)] : '#263c44';
     ctx.fillStyle=color;ctx.fillRect(i*2,4,1.5,12);
-    const x=136+i%16*15,y=43+Math.floor(i/16)*15;
-    ctx.fillRect(x,y,13,13);
-    if(i===heroCount-1){ctx.strokeStyle='#fff2ce';ctx.lineWidth=2;ctx.strokeRect(x-1,y-1,15,15);}
+    const x=gridLeft+i%16*cellStep,y=gridTop+Math.floor(i/16)*cellStep;
+    ctx.fillRect(x,y,cellStep-2,cellStep-2);
+    if(i===heroCount-1){ctx.strokeStyle='#fff2ce';ctx.lineWidth=2;ctx.strokeRect(x-1,y-1,cellStep,cellStep);}
   }
   canvas.dataset.count=heroCount;
   canvas.setAttribute('aria-label',`${heroCount} schematic tokens. ${mode==='plain' ? 'Repeated gray code without guidance.' : 'Varied colored codes with guidance.'} Same progress as the image above.`);
