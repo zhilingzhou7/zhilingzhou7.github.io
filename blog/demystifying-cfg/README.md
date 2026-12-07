@@ -102,3 +102,8 @@ Validated original/intermediate/final quote states, attribution, pause/resume, t
 - A normalization callout opens during the normalization step and remains visible through replacement. It compares the remaining visual mass with a complete row, preserves visual-weight ratios, includes the LaTeX formula, and can be closed or reopened. The animation uses five paced stages with pause/resume and manual navigation.
 
 Validated in offline headless Chrome: real-time quote holds and staggered transitions; both generation boundaries, shared-clock pause/resume, feature-length changes, no-CFG failure and complete guided generation; all five reuse stages and autoplay, preserved normalization ratios and row sums, popup controls, appendix switching, and local LaTeX. Checked layouts at 1440/768/390/320px with no horizontal overflow or browser errors.
+
+
+## Timing and matrix alignment refinement
+
+The opening is restored to its original seven-second sequence: original quote until 2.8 seconds, referent replacement, then the final analogy at 4.9 seconds. Phrase transitions take 650 ms. Regular Generation Lab tokens now take 90 ms, including the feature interior; the 2.8-second boundary and 1.6-second touchdown/lift-off segments remain unchanged. Attention branch cards share their desktop grid rows and constrain their content to one equal-width column, aligning the two attention matrices regardless of title wrapping or replacement state. On mobile the cards stack with equal matrix dimensions.

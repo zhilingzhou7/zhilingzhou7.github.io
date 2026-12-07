@@ -2321,11 +2321,6 @@ canvas {
 }
 @media(prefers-reduced-motion:reduce) { .quote-swap { transition: none; } }
 
-/* A readable transmission: first prediction, then image, then the full analogy. */
-.quote-swap { transition-duration: 2s; }
-.quote-swap > span { transition-duration: 2s; }
-.armstrong-quote[data-quote-stage="prediction"] [data-quote-part="prediction"] .swap-source { opacity: 0; transform: translateY(-100%); }
-.armstrong-quote[data-quote-stage="prediction"] [data-quote-part="prediction"] .swap-destination { opacity: 1; transform: translateY(0); }
 /* Flight poses and boundary logits share one requestAnimationFrame clock. */
 .theory-lab[data-motion-active="true"] .bar-fill { transition: none; }
 .landing-strip .moonwalker,.landing-strip .landing-flag { animation: none; transition: none; }
@@ -2457,4 +2452,16 @@ canvas {
 @media(prefers-reduced-motion:reduce) {
  .quote-swap,.quote-swap > span,.unconditional-reference,.reuse-replacement,#working-attention-row > i,#working-attention-row > i::after { transition: none; }
  .normalize-popover,.reuse-comparison[data-stage="4"] .reuse-packet { animation: none; }
+}
+
+/* Share branch rows so headings cannot shift or resize either attention matrix. */
+.attention-key-labels,.reuse-replacement .replacement-label { height: 26px; line-height: 13px; }
+.attention-branch { grid-template-columns: minmax(0,1fr); }
+@media(min-width:561px) {
+ .attention-branches { grid-template-rows: auto auto auto 1fr auto; }
+ .attention-branch { grid-row: 1 / span 5; grid-template-rows: subgrid; }
+ .conditional-attention { grid-column: 1; }
+ .unconditional-attention { grid-column: 3; }
+ .attention-transfer { grid-column: 2; grid-row: 1 / span 5; }
+ .attention-branch .branch-subtitle { min-height: 44px; }
 }

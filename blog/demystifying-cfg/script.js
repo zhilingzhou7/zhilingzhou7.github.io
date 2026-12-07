@@ -180,7 +180,7 @@ function isFlightTransition(position = step) { return isFeatureBoundary(position
 function tokenDuration(position = step) {
   if (isFeatureBoundary(position)) return 2800;
   if (position === START + 1 || position === START + featureLength + 1) return 1600;
-  return position > START && position < START + featureLength ? 280 : 135;
+  return 90;
 }
 function flightFraction() { return motionActive && !reducedMotion.matches ? Math.min(1, frameElapsed / tokenDuration()) : 1; }
 function logitVectors(sequence, position) {
@@ -551,23 +551,22 @@ $('cfg-step').addEventListener('click',()=>cfgAnimation.seek(Math.min(1,(Math.fl
 
 // A sourced quotation becomes an explicitly labeled research analogy.
 let quoteStage = '';
-const quoteAnimation = primerAnimation('quote', 19000, progress => {
+const quoteAnimation = primerAnimation('quote', 7000, progress => {
   $('quote-progress-fill').style.width = `${progress * 100}%`;
-  const seconds = progress * 19;
-  const stage = seconds < 6 ? 'original' : seconds < 9.5 ? 'prediction' : seconds < 14 ? 'terms' : 'final';
+  const stage = progress < .4 ? 'original' : progress < .7 ? 'terms' : 'final';
   if (stage === quoteStage) return;
   quoteStage = stage;
   $('quote-primer').dataset.quoteStage = stage;
   refreshQuoteWidths();
   $('quote-status').textContent = stage === 'original' ? 'APOLLO 11 / ORIGINAL TRANSMISSION' : 'FROM THE MOON / TO IMAGE GENERATION';
   $('quote-credit').textContent = stage === 'original' ? 'Neil Armstrong · Apollo 11 · 1969' : 'A research analogy inspired by Armstrong’s words';
-  $('quote-readable').textContent = stage === 'original' ? 'That’s one small step for (a) man; one giant leap for mankind.' : stage === 'prediction' ? 'That’s one small step in prediction. One giant leap for mankind.' : stage === 'terms' ? 'That’s one small step in prediction. One giant leap in the image.' : 'A small difference in prediction. A remarkable difference in the image.';
+  $('quote-readable').textContent = stage === 'original' ? 'That’s one small step for (a) man; one giant leap for mankind.' : stage === 'terms' ? 'That’s one small step in prediction. One giant leap in the image.' : 'A small difference in prediction. A remarkable difference in the image.';
 }, 'quotation transformation');
 
 function refreshQuoteWidths() {
   const stage = $('quote-primer').dataset.quoteStage;
   document.querySelectorAll('.quote-swap').forEach(swap => {
-    const destination = stage === 'final' || (stage === 'terms' && swap.classList.contains('quote-target')) || (stage === 'prediction' && swap.dataset.quotePart === 'prediction');
+    const destination = stage === 'final' || (stage === 'terms' && swap.classList.contains('quote-target'));
     const text = swap.querySelector(destination ? '.swap-destination' : '.swap-source');
     swap.style.width = `${Math.ceil(text.getBoundingClientRect().width)}px`;
   });
