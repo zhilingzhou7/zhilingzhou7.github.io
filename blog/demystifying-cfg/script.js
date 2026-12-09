@@ -22,7 +22,6 @@ const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 let heroCount = reducedMotion.matches ? 256 : 0;
 let heroPlaying = !reducedMotion.matches;
 let heroVisible = true;
-let heroMechanismReady = false;
 const heroMasks = [...document.querySelectorAll('.reveal-mask')].map((mask) => {
   const cells = Array.from({ length: 256 }, () => document.createElement('i'));
   mask.append(...cells);
@@ -58,7 +57,6 @@ function renderHero() {
     cell.className = i < heroCount ? 'shown' : i === heroCount ? 'head' : '';
   }));
   drawHeroTokens('plain'); drawHeroTokens('guided');
-  if (heroMechanismReady) renderHeroMechanism();
   $('hero-progress').value = heroCount;
   $('hero-count').textContent = `${heroCount} / 256`;
   $('hero-play').textContent = heroPlaying ? 'Ⅱ' : heroCount === 256 ? '↺' : '▶';
@@ -294,21 +292,48 @@ function advanceTheory(timestamp) {
 }
 renderTheory();
 
-// The opening reuses the theory's toy model with fixed settings, independent of lab sliders.
-const MINI_FEATURE_LENGTH = 12;
+// Independent opening experiment, using the full lab's toy model with a longer feature.
+const MINI_FEATURE_LENGTH = 24;
 const miniSequences = { plain: generate(0, MINI_FEATURE_LENGTH), guided: generate(1, MINI_FEATURE_LENGTH) };
-const miniBoundaryScores = nextScores(miniSequences.guided.slice(0, START), MINI_FEATURE_LENGTH);
-[miniBoundaryScores.conditional, guidedScores(miniBoundaryScores, 1)].forEach((values, row) => {
-  const prefix = row === 0 ? 'mini-plain-' : 'mini-cfg-';
-  $(prefix + 'background').style.width = `${values[0] / 5 * 100}%`;
-  $(prefix + 'feature').style.width = `${values[1] / 5 * 100}%`;
+let miniCount = reducedMotion.matches ? TOTAL : 1;
+let miniPlaying = false, miniVisible = false, miniStarted = false, miniMotionActive = false;
+let miniFrame = null, miniPrevious = null, miniElapsed = 0;
+const miniLogitRows = ['Conditional', 'Unconditional', 'Logit difference', 'CFG'].map(label => {
+  const row = document.createElement('div'); row.className = 'mini-logit-row';
+  const title = document.createElement('span'); title.textContent = label;
+  const stack = document.createElement('div'); stack.className = 'mini-logit-bars';
+  const bars = ['background', 'feature'].map(kind => {
+    const bar = document.createElement('i'); bar.className = 'mini-' + kind + '-bar'; stack.append(bar); return bar;
+  });
+  row.append(title, stack); $('mini-logit-rows').append(row); return { row, bars, label };
 });
+function miniTransition(position = miniCount) { return [START, START + 1, START + MINI_FEATURE_LENGTH, START + MINI_FEATURE_LENGTH + 1].includes(position); }
+function miniDuration(position = miniCount) {
+  if (position === START || position === START + MINI_FEATURE_LENGTH) return 1600;
+  if (position === START + 1 || position === START + MINI_FEATURE_LENGTH + 1) return 900;
+  return position > START && position < START + MINI_FEATURE_LENGTH ? 130 : 65;
+}
+function miniVectors(position) {
+  const scores = nextScores(miniSequences.guided.slice(0, Math.min(position, TOTAL - 1)), MINI_FEATURE_LENGTH);
+  return [scores.conditional, scores.unconditional, scores.conditional.map((v,i) => v - scores.unconditional[i]), guidedScores(scores, 1)];
+}
+function renderMiniLogits() {
+  const current = miniVectors(miniCount);
+  const fraction = miniTransition() && miniMotionActive && !reducedMotion.matches ? Math.min(1, miniElapsed / miniDuration() / .8) : 1;
+  const previous = fraction < 1 ? miniVectors(miniCount - 1) : current;
+  const ease = fraction * fraction * (3 - 2 * fraction);
+  miniLogitRows.forEach(({row, bars, label}, r) => {
+    const shown = current[r].map((v,i) => previous[r][i] + (v - previous[r][i]) * ease);
+    bars.forEach((bar,i) => { bar.style.width = `${shown[i] / 6 * 95}%`; });
+    row.setAttribute('aria-label', `${label}: ${shown[0] === shown[1] ? 'equal' : shown[1] > shown[0] ? 'feature higher' : 'background higher'}`);
+  });
+  $('mini-decision-verdict').textContent = miniCount === TOTAL ? 'Complete · the requested feature is present' : fraction < 1 ? 'Slow motion · resolving the next token' : `Next token → ${current[3][1] > current[3][0] ? 'feature' : 'background'}`;
+}
 function renderHeroMechanism() {
-  const count = 1 + Math.round(heroCount / 256 * (TOTAL - 1));
+  const count = miniCount;
   const phase = count < START ? 'before' : count < START + MINI_FEATURE_LENGTH ? 'feature' : 'after';
   const entered = count > START;
   $('opening-mechanism').dataset.phase = phase;
-  $('opening-mechanism').dataset.entered = String(entered);
   for (const mode of ['plain', 'guided']) {
     const canvas = $('mini-' + mode + '-grid'), ctx = canvas.getContext('2d'), size = canvas.width / COLS;
     ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -330,19 +355,51 @@ function renderHeroMechanism() {
   }
   $('mini-plain-result').textContent = count === TOTAL ? 'Feature missing' : 'Repeating the background';
   $('mini-guided-result').textContent = count === TOTAL ? 'Requested feature recovered' : entered ? 'Feature introduced' : count === START ? 'Ready to introduce a feature' : 'Approaching the feature';
-  $('mini-phase-copy').textContent = phase === 'before' ? 'Repeating background is useful—until the requested feature needs to begin.' : phase === 'feature' ? 'CFG changes the first feature decision. Once that token enters the prefix, repetition builds the feature.' : 'The feature is complete; background tokens resume. Without CFG, the feature never appears.';
+  $('mini-phase-copy').textContent = count === START ? 'Both branches prefer background. CFG amplifies their difference, making the first feature win.' : phase === 'before' ? 'Both branches favor background. Repetition is useful until the feature needs to begin.' : phase === 'feature' ? 'The first feature is now in the prefix. Both branches can repeat it; their difference fades.' : 'Outside the feature block, both branches return to background. The feature is complete.';
   document.querySelectorAll('[data-mini-phase]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.miniPhase === phase)));
-  $('mini-generation-play').textContent = heroPlaying ? 'Ⅱ Pause' : heroCount === 256 ? '↺ Replay' : '▶ Play';
-  $('mini-generation-play').setAttribute('aria-label', `${heroPlaying ? 'Pause' : heroCount === 256 ? 'Replay' : 'Play'} the opening image and miniature generation together`);
+  $('mini-generation-play').textContent = miniPlaying ? 'Ⅱ Pause' : miniCount === TOTAL ? '↺ Replay' : '▶ Play';
+  $('mini-generation-play').setAttribute('aria-label', `${miniPlaying ? 'Pause' : miniCount === TOTAL ? 'Replay' : 'Play'} miniature generation`);
+  $('mini-generation-progress').value = miniCount;
+  $('mini-generation-count').textContent = `${miniCount} / 144`;
+  renderMiniLogits();
+}
+function setMiniPlaying(value) {
+  miniPlaying = value; miniPrevious = null;
+  if (value) miniMotionActive = true;
+  cancelAnimationFrame(miniFrame);
+  miniFrame = value ? requestAnimationFrame(advanceMini) : null;
+}
+function advanceMini(time) {
+  if (!miniPlaying) return;
+  if (miniVisible && !document.hidden) {
+    if (miniPrevious !== null) miniElapsed += Math.min(time - miniPrevious, 100);
+    miniPrevious = time;
+    if (miniElapsed >= miniDuration()) {
+      miniElapsed -= miniDuration(); miniCount = Math.min(TOTAL, miniCount + 1);
+      if (miniCount === TOTAL) { miniPlaying = false; miniMotionActive = false; }
+      renderHeroMechanism();
+    } else if (miniTransition()) renderMiniLogits();
+  } else miniPrevious = null;
+  miniFrame = miniPlaying ? requestAnimationFrame(advanceMini) : null;
+}
+function jumpMini(position) {
+  miniStarted = true; setMiniPlaying(false); miniMotionActive = false; miniElapsed = 0;
+  miniCount = Math.max(1, Math.min(TOTAL, position)); renderHeroMechanism();
 }
 document.querySelectorAll('[data-mini-phase]').forEach(button => button.addEventListener('click', () => {
-  const position = { before: 1, feature: START, after: START + MINI_FEATURE_LENGTH }[button.dataset.miniPhase];
-  heroCount = Math.round((position - 1) / (TOTAL - 1) * 256);
-  heroPlaying = false;
-  renderHero();
+  jumpMini({ before: 1, feature: START, after: START + MINI_FEATURE_LENGTH }[button.dataset.miniPhase]);
 }));
-$('mini-generation-play').addEventListener('click', () => $('hero-play').click());
-heroMechanismReady = true;
+$('mini-generation-play').addEventListener('click', () => {
+  miniStarted = true;
+  if (miniCount === TOTAL) { miniCount = 1; miniElapsed = 0; }
+  setMiniPlaying(!miniPlaying); renderHeroMechanism();
+});
+$('mini-generation-progress').addEventListener('input', event => jumpMini(+event.target.value));
+new IntersectionObserver(([entry]) => {
+  miniVisible = entry.isIntersecting;
+  if (miniVisible && !miniStarted && !reducedMotion.matches) { miniStarted = true; setMiniPlaying(true); renderHeroMechanism(); }
+}, {threshold: .2}).observe($('opening-mechanism'));
+reducedMotion.addEventListener('change', event => { if (event.matches) jumpMini(TOTAL); });
 renderHeroMechanism();
 
 // Standard-CFG reference maps and the conditional copy used by AttnReuse.
