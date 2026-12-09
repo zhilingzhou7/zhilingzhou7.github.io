@@ -109,3 +109,12 @@ Validated in offline headless Chrome: real-time quote holds and staggered transi
 The opening is restored to its original seven-second sequence: original quote until 2.8 seconds, referent replacement, then the final analogy at 4.9 seconds. Phrase transitions take 650 ms. Regular Generation Lab tokens now take 90 ms, including the feature interior; the 2.8-second boundary and 1.6-second touchdown/lift-off segments remain unchanged. Attention branch cards share their desktop grid rows and constrain their content to one equal-width column, aligning the two attention matrices regardless of title wrapping or replacement state. On mobile the cards stack with equal matrix dimensions.
 
 The subsequent quote-only pacing adjustment shortens playback to six seconds (original wording until 2.4 seconds, final analogy at 4.2 seconds), with 550 ms phrase transitions.
+
+
+## December 8: the mechanism beside the opening images
+
+The opening now pairs the original no-guidance/oranges comparison with a compact Generation Lab. Its two 12×12 grids run the same handcrafted toy model as the full lab, with fixed feature length 12 and guidance 0 versus 1. A first-feature decision inset compares the two possible winners without numeric logits; it intentionally stays at that boundary as the generation progresses. Three stage buttons pause shared playback at the background prefix, the first-feature decision, or the return to background. A link leads to the full interactive lab.
+
+Image reveals, existing schematic token views, and the miniature share the opening progress, pause/resume, replay, and reduced-motion behavior. The 256 display tiles and 144 toy tokens use normalized progress, not a claimed token correspondence. The miniature is explicitly labeled as a toy theory example, separate from the real model outputs. Its model settings are independent of the full lab's controls. Desktop places it beside the oranges; narrower screens stack the panels for readability. No dependencies, external requests, storage, or user-content HTML sinks were added.
+
+Validated offline in Chrome at 1440/1024/768/390/320px: side-by-side/stacked layout, no horizontal overflow, toy sequence correctness, shared progress and phase jumps, pause/resume/replay, reduced motion, independent full-lab controls, local LaTeX, and no runtime errors. Reviewed the client-side DOM and dependency boundary; the new animation uses local constants, canvas drawing, and textContent.

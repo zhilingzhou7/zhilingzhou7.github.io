@@ -22,6 +22,7 @@ const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 let heroCount = reducedMotion.matches ? 256 : 0;
 let heroPlaying = !reducedMotion.matches;
 let heroVisible = true;
+let heroMechanismReady = false;
 const heroMasks = [...document.querySelectorAll('.reveal-mask')].map((mask) => {
   const cells = Array.from({ length: 256 }, () => document.createElement('i'));
   mask.append(...cells);
@@ -57,6 +58,7 @@ function renderHero() {
     cell.className = i < heroCount ? 'shown' : i === heroCount ? 'head' : '';
   }));
   drawHeroTokens('plain'); drawHeroTokens('guided');
+  if (heroMechanismReady) renderHeroMechanism();
   $('hero-progress').value = heroCount;
   $('hero-count').textContent = `${heroCount} / 256`;
   $('hero-play').textContent = heroPlaying ? 'Ⅱ' : heroCount === 256 ? '↺' : '▶';
@@ -102,10 +104,10 @@ let motionActive = false, flightSequence = [];
 function targetSequence() {
   return Array.from({ length: TOTAL }, (_, i) => i >= START && i < START + featureLength ? 1 : 0);
 }
-function nextScores(prefix) {
+function nextScores(prefix, length = featureLength) {
   const position = prefix.length;
   if (position === START) return { conditional: [3, 2], unconditional: [3, 0] };
-  if (position > START && position < START + featureLength) {
+  if (position > START && position < START + length) {
     const hasFeature = prefix.slice(START).includes(1);
     return hasFeature ? { conditional: [1, 4], unconditional: [1, 4] } : { conditional: [4, 0.4], unconditional: [4, 0.4] };
   }
@@ -114,10 +116,10 @@ function nextScores(prefix) {
 function guidedScores(scores, lambda) {
   return scores.conditional.map((score, i) => score + lambda * (score - scores.unconditional[i]));
 }
-function generate(lambda) {
+function generate(lambda, length = featureLength) {
   const sequence = [0];
   while (sequence.length < TOTAL) {
-    const values = guidedScores(nextScores(sequence), lambda);
+    const values = guidedScores(nextScores(sequence, length), lambda);
     // A tie deterministically selects background. The threshold is demo-specific.
     sequence.push(values[1] > values[0] ? 1 : 0);
   }
@@ -291,6 +293,57 @@ function advanceTheory(timestamp) {
   theoryFrame = playing ? requestAnimationFrame(advanceTheory) : null;
 }
 renderTheory();
+
+// The opening reuses the theory's toy model with fixed settings, independent of lab sliders.
+const MINI_FEATURE_LENGTH = 12;
+const miniSequences = { plain: generate(0, MINI_FEATURE_LENGTH), guided: generate(1, MINI_FEATURE_LENGTH) };
+const miniBoundaryScores = nextScores(miniSequences.guided.slice(0, START), MINI_FEATURE_LENGTH);
+[miniBoundaryScores.conditional, guidedScores(miniBoundaryScores, 1)].forEach((values, row) => {
+  const prefix = row === 0 ? 'mini-plain-' : 'mini-cfg-';
+  $(prefix + 'background').style.width = `${values[0] / 5 * 100}%`;
+  $(prefix + 'feature').style.width = `${values[1] / 5 * 100}%`;
+});
+function renderHeroMechanism() {
+  const count = 1 + Math.round(heroCount / 256 * (TOTAL - 1));
+  const phase = count < START ? 'before' : count < START + MINI_FEATURE_LENGTH ? 'feature' : 'after';
+  const entered = count > START;
+  $('opening-mechanism').dataset.phase = phase;
+  $('opening-mechanism').dataset.entered = String(entered);
+  for (const mode of ['plain', 'guided']) {
+    const canvas = $('mini-' + mode + '-grid'), ctx = canvas.getContext('2d'), size = canvas.width / COLS;
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    for (let i = 0; i < TOTAL; i++) {
+      const x = i % COLS * size, y = Math.floor(i / COLS) * size;
+      ctx.fillStyle = i < count ? miniSequences[mode][i] ? feature : background : '#223644';
+      ctx.fillRect(x + 1.5, y + 1.5, size - 3, size - 3);
+      if (i >= START && i < START + MINI_FEATURE_LENGTH && i >= count) {
+        ctx.strokeStyle = '#dfad8055'; ctx.lineWidth = 1;
+        ctx.strokeRect(x + 2, y + 2, size - 4, size - 4);
+      }
+      if (i === count - 1) {
+        ctx.strokeStyle = '#f4e2c5'; ctx.lineWidth = 2;
+        ctx.strokeRect(x + 1, y + 1, size - 2, size - 2);
+      }
+    }
+    canvas.dataset.count = count;
+    canvas.setAttribute('aria-label', `${count} of 144 toy tokens. ${mode === 'plain' ? 'Without CFG: background only.' : entered ? 'With CFG: the requested feature has entered the sequence.' : 'With CFG: approaching the first feature decision.'}`);
+  }
+  $('mini-plain-result').textContent = count === TOTAL ? 'Feature missing' : 'Repeating the background';
+  $('mini-guided-result').textContent = count === TOTAL ? 'Requested feature recovered' : entered ? 'Feature introduced' : count === START ? 'Ready to introduce a feature' : 'Approaching the feature';
+  $('mini-phase-copy').textContent = phase === 'before' ? 'Repeating background is useful—until the requested feature needs to begin.' : phase === 'feature' ? 'CFG changes the first feature decision. Once that token enters the prefix, repetition builds the feature.' : 'The feature is complete; background tokens resume. Without CFG, the feature never appears.';
+  document.querySelectorAll('[data-mini-phase]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.miniPhase === phase)));
+  $('mini-generation-play').textContent = heroPlaying ? 'Ⅱ Pause' : heroCount === 256 ? '↺ Replay' : '▶ Play';
+  $('mini-generation-play').setAttribute('aria-label', `${heroPlaying ? 'Pause' : heroCount === 256 ? 'Replay' : 'Play'} the opening image and miniature generation together`);
+}
+document.querySelectorAll('[data-mini-phase]').forEach(button => button.addEventListener('click', () => {
+  const position = { before: 1, feature: START, after: START + MINI_FEATURE_LENGTH }[button.dataset.miniPhase];
+  heroCount = Math.round((position - 1) / (TOTAL - 1) * 256);
+  heroPlaying = false;
+  renderHero();
+}));
+$('mini-generation-play').addEventListener('click', () => $('hero-play').click());
+heroMechanismReady = true;
+renderHeroMechanism();
 
 // Standard-CFG reference maps and the conditional copy used by AttnReuse.
 const conditionalWeights = [
