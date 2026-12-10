@@ -127,3 +127,25 @@ The opening is now two sibling cards with separate playback. The left card conta
 The right card now evaluates conditional and unconditional logits on the current **guided prefix** at every step, showing conditional, unconditional, their difference, and CFG in four persistent bar rows. It uses the paper's guidance convention and shows the unit-guidance formula in local LaTeX. The comparison without CFG still has its own background-only trajectory. The first-feature and return-to-background transitions interpolate slowly on the miniature's own animation clock; other tokens advance continuously. Autoplay runs once on entry, pauses offscreen or in a hidden document, and honors reduced motion. The full lab's controls remain independent.
 
 Checked desktop/tablet/mobile layouts at 1440/1024/900/768/390/320px, independent playback and scrubbing in both directions, the exact four logit vectors before/inside/after the feature, both slow transitions, pause/resume/replay, completion, reduced motion, LaTeX, and full-lab isolation. No browser errors or horizontal overflow. Client-side review found no new security issues: state and DOM updates use local constants and safe element/text APIs; no new external requests, dependencies, storage, or credentials are introduced.
+
+
+## December 10: Finding 1 carousel and difference-only decoding
+
+The left opening card now loops over six complete, unmodified uploaded result triptychs: one model and one prompt per slide. It has no token canvases or tile-reveal animation. Labels always follow the original left-to-right ordering: conditional logits, finite CFG logits, difference-only logits. The model and full prompt update with each slide. Playback advances every 6.5 visible seconds, wraps around, pauses offscreen/when hidden/while the figure dialog is open, and supports pause, previous/next, a case selector, and full-size zoom. Reduced motion starts it paused. The right lab remains independent.
+
+Source mapping (all published copies are byte-identical):
+
+| Uploaded file | Published file under `assets/finding1/` | Model / prompt |
+| --- | --- | --- |
+| `result_p4_combined.png` | `emu3-oranges.png` | Emu3 / oranges |
+| `result_p7_combined.png` | `emu3-rose.png` | Emu3 / rose |
+| `index_0004.png` | `llamagen-oranges.png` | LlamaGen / oranges |
+| `index_0007.png` | `llamagen-rose.png` | LlamaGen / rose |
+| `prompt_4.png` | `lumina-oranges.png` | Lumina-mGPT 2.0 / oranges |
+| `prompt_7.png` | `lumina-rose.png` | Lumina-mGPT 2.0 / rose |
+
+The labels and simple-English definitions distinguish next-token logits from image-quality metrics. Lambda is explicitly the CFG strength, with the paper's convention `conditional + lambda * difference`; the supplied real-model results use lambda 10 and greedy decoding. Difference-only decodes from conditional minus unconditional logits alone. Definitions and examples follow `main_paper/prelim.tex`, Finding 1 in `main_paper/experiment.tex`, and the generation setup in `appendix/app_exp.tex`. Real-model difference-only outputs can have excessive texture; no equivalence to finite CFG is claimed for them.
+
+Both labs now independently generate a third trajectory by taking the greedy argmax of the logit difference on that trajectory's own prefix. It is not copied from CFG. To make this meaningful in the handcrafted example, small residual differences are retained away from the first-feature boundary: conditional/unconditional logits are [4,.4]/[3.9,.4] for background and [1,4]/[1,3.9] when repeating an introduced feature. The boundary remains [3,2]/[3,0]. Conditional and unconditional argmaxes still agree, conditional-only still misses the feature, and difference-only now recovers the same target as sufficiently strong CFG. These illustrative residuals are disclosed in the page; they are not measured model logits or an additional theorem claim. The full lab's guidance slider can still make CFG fail while difference-only succeeds. All three generation labels and both logit panels use the same LaTeX notation as the opening image columns.
+
+Validated offline in Chrome: all six uploaded images and their labels, modal zoom, looping autoplay, independent controls, no old token views or masks, exact difference-only decoding for feature lengths 6/12/24, equality with CFG at lambda 1, conditional collapse at lambda 0, all generation canvases through playback, reduced motion, local mathematics, and layouts at 1440/1024/768/390/320px. No horizontal overflow or runtime errors. No new dependencies, remote requests, storage, or dynamic HTML sinks were introduced.

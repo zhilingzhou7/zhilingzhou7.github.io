@@ -18,67 +18,38 @@ renderLatexIn(document.body);
 
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
-// The opening uses paper outputs, revealed in raster order; it is not a model trace.
-let heroCount = reducedMotion.matches ? 256 : 0;
-let heroPlaying = !reducedMotion.matches;
-let heroVisible = true;
-const heroMasks = [...document.querySelectorAll('.reveal-mask')].map((mask) => {
-  const cells = Array.from({ length: 256 }, () => document.createElement('i'));
-  mask.append(...cells);
-  return cells;
-});
-// Colored codes are schematic, not extracted VQ tokens or sampled image pixels.
-const heroCodeColors = ['#7e9c9c','#9db4ad','#ddb580','#db9457','#edb46c','#547579'];
-function heroCode(index) {
-  const x=index%16, y=Math.floor(index/16);
-  if (y>10) return x>3 && x<13 && y<14 ? 5 : 2;
-  if (y>4 && y<11 && ((x-8)**2/36+(y-8)**2/12)<1) return (x+y)%3===0 ? 4 : 3;
-  return (Math.floor(x/4)+Math.floor(y/3))%2;
-}
-function drawHeroTokens(mode) {
-  const canvas=$('hero-'+mode+'-tokens'), ctx=canvas.getContext('2d');
-  ctx.clearRect(0,0,canvas.width,canvas.height);
-  const cellStep = 21;
-  const gridSize = 16 * cellStep;
-  const gridLeft = (canvas.width - gridSize) / 2;
-  const gridTop = 43 + (336 - gridSize) / 2;
-  for(let i=0;i<256;i++) {
-    const color=i<heroCount ? mode==='plain' ? '#929b9c' : heroCodeColors[heroCode(i)] : '#263c44';
-    ctx.fillStyle=color;ctx.fillRect(i*2,4,1.5,12);
-    const x=gridLeft+i%16*cellStep,y=gridTop+Math.floor(i/16)*cellStep;
-    ctx.fillRect(x,y,cellStep-2,cellStep-2);
-    if(i===heroCount-1){ctx.strokeStyle='#fff2ce';ctx.lineWidth=2;ctx.strokeRect(x-1,y-1,cellStep,cellStep);}
-  }
-  canvas.dataset.count=heroCount;
-  canvas.setAttribute('aria-label',`${heroCount} schematic tokens. ${mode==='plain' ? 'Repeated gray code without guidance.' : 'Varied colored codes with guidance.'} Same progress as the image above.`);
-}
+// Cycle complete uploaded result triptychs; no tile reveal or token animation.
+const heroSlides = [...document.querySelectorAll('.result-slide')];
+let heroIndex = 0, heroPlaying = !reducedMotion.matches, heroVisible = false;
+let heroElapsed = 0, heroPrevious = null;
 function renderHero() {
-  heroMasks.forEach((cells) => cells.forEach((cell, i) => {
-    cell.className = i < heroCount ? 'shown' : i === heroCount ? 'head' : '';
-  }));
-  drawHeroTokens('plain'); drawHeroTokens('guided');
-  $('hero-progress').value = heroCount;
-  $('hero-count').textContent = `${heroCount} / 256`;
-  $('hero-play').textContent = heroPlaying ? 'Ⅱ' : heroCount === 256 ? '↺' : '▶';
-  $('hero-play').setAttribute('aria-label', heroPlaying ? 'Pause opening animation' : heroCount === 256 ? 'Replay opening animation' : 'Play opening animation');
-  $('hero-status').textContent = heroCount === 256 ? 'Complete' : heroPlaying ? 'Generating' : 'Paused';
+  heroSlides.forEach((slide, index) => { slide.hidden = index !== heroIndex; });
+  $('hero-model').textContent = heroSlides[heroIndex].dataset.model;
+  $('hero-prompt').textContent = heroSlides[heroIndex].dataset.prompt;
+  $('hero-case').value = heroIndex;
+  $('hero-count').textContent = `${heroIndex + 1} / ${heroSlides.length}`;
+  $('hero-play').textContent = heroPlaying ? 'Ⅱ Pause' : '▶ Play';
+  $('hero-play').setAttribute('aria-label', heroPlaying ? 'Pause result carousel' : 'Play result carousel');
+  $('hero-status').textContent = heroPlaying ? 'Cycling results' : 'Paused';
 }
-$('hero-play').addEventListener('click', () => {
-  if (heroCount === 256) { heroCount = 0; heroPlaying = true; }
-  else heroPlaying = !heroPlaying;
-  renderHero();
-});
-$('hero-progress').addEventListener('input', (event) => {
-  heroPlaying = false; heroCount = +event.target.value; renderHero();
-});
-new IntersectionObserver(([entry]) => { heroVisible = entry.isIntersecting; }).observe($('hero-lab'));
-setInterval(() => {
-  if (!heroPlaying || !heroVisible || document.hidden) return;
-  heroCount = Math.min(256, heroCount + 2);
-  if (heroCount === 256) heroPlaying = false;
-  renderHero();
-}, 65);
-renderHero();
+function changeHero(index) {
+  heroIndex = (index + heroSlides.length) % heroSlides.length;
+  heroElapsed = 0; heroPrevious = null; renderHero();
+}
+$('hero-play').addEventListener('click', () => { heroPlaying = !heroPlaying; heroPrevious = null; renderHero(); });
+$('hero-previous').addEventListener('click', () => changeHero(heroIndex - 1));
+$('hero-next').addEventListener('click', () => changeHero(heroIndex + 1));
+$('hero-case').addEventListener('change', event => changeHero(+event.target.value));
+new IntersectionObserver(([entry]) => { heroVisible = entry.isIntersecting; }, {threshold: .15}).observe($('hero-lab'));
+function advanceHero(time) {
+  if (heroPlaying && heroVisible && !document.hidden && !$('figure-dialog').open) {
+    if (heroPrevious !== null) heroElapsed += Math.min(time - heroPrevious, 100);
+    heroPrevious = time;
+    if (heroElapsed >= 6500) changeHero(heroIndex + 1);
+  } else heroPrevious = null;
+  requestAnimationFrame(advanceHero);
+}
+renderHero();requestAnimationFrame(advanceHero);
 
 // Preserve complete paper figures; the dialog provides a readable full-size view.
 const figureDialog = $('figure-dialog');
@@ -102,14 +73,15 @@ let motionActive = false, flightSequence = [];
 function targetSequence() {
   return Array.from({ length: TOTAL }, (_, i) => i >= START && i < START + featureLength ? 1 : 0);
 }
+// Small illustrative residuals preserve branch argmax alignment while allowing difference-only decoding.
 function nextScores(prefix, length = featureLength) {
   const position = prefix.length;
   if (position === START) return { conditional: [3, 2], unconditional: [3, 0] };
   if (position > START && position < START + length) {
     const hasFeature = prefix.slice(START).includes(1);
-    return hasFeature ? { conditional: [1, 4], unconditional: [1, 4] } : { conditional: [4, 0.4], unconditional: [4, 0.4] };
+    return hasFeature ? { conditional: [1, 4], unconditional: [1, 3.9] } : { conditional: [4, 0.4], unconditional: [3.9, 0.4] };
   }
-  return { conditional: [4, 0.4], unconditional: [4, 0.4] };
+  return { conditional: [4, 0.4], unconditional: [3.9, 0.4] };
 }
 function guidedScores(scores, lambda) {
   return scores.conditional.map((score, i) => score + lambda * (score - scores.unconditional[i]));
@@ -122,6 +94,22 @@ function generate(lambda, length = featureLength) {
     sequence.push(values[1] > values[0] ? 1 : 0);
   }
   return sequence;
+}
+function differenceScores(scores) {
+  return scores.conditional.map((value, i) => value - scores.unconditional[i]);
+}
+function generateDifference(length = featureLength) {
+  const sequence = [0];
+  while (sequence.length < TOTAL) {
+    const values = differenceScores(nextScores(sequence, length));
+    sequence.push(values[1] > values[0] ? 1 : 0);
+  }
+  return sequence;
+}
+const logitSymbols = [String.raw`\operatorname{logit}^{\mathrm{cond}}`, String.raw`\operatorname{logit}^{\mathrm{uncond}}`, String.raw`\operatorname{logit}^{\mathrm{diff}}`, String.raw`\operatorname{logit}^{\lambda}`];
+function addLogitSymbol(label, rowIndex) {
+  const symbol = document.createElement('small'); symbol.className = 'logit-symbol';
+  katex.render(logitSymbols[rowIndex], symbol, mathOptions); label.append(symbol);
 }
 function drawGrid(id, sequence, count, isTarget = false) {
   const canvas = $(id), ctx = canvas.getContext('2d'), size = canvas.width / COLS;
@@ -164,16 +152,16 @@ function phaseInfo(sequence) {
   return ['AFTER THE FEATURE', 'Back to the background.', 'Outside the feature interval, attention returns to an almost uniform pattern in the theory. Background dominates again, ending the feature block.'];
 }
 // Keep the same bar elements between steps so width transitions remain continuous.
-const logitRows = ['Conditional logits', 'Unconditional logits', 'Logit difference', 'Guided logits'].map((name) => {
+const logitRows = ['Conditional', 'Unconditional', 'Difference only', 'CFG'].map((name, rowIndex) => {
   const row = document.createElement('div'); row.className = 'score-group';
-  const label = document.createElement('span'); label.textContent = name;
+  const label = document.createElement('span'); label.textContent = name; addLogitSymbol(label, rowIndex);
   const stack = document.createElement('div'); stack.className = 'bar-stack';
   const bars = [0, 1].map((isFeature) => {
     const line = document.createElement('div'); line.className = 'bar-line';
     const fill = document.createElement('span'); fill.className = 'bar-fill' + (isFeature ? ' feature' : '');
     line.append(fill); stack.append(line); return fill;
   });
-  row.append(label, stack); $('score-bars').append(row); return { row, bars };
+  row.append(label, stack); $('score-bars').append(row); return { row, bars, name };
 });
 function isFeatureBoundary(position = step) { return position === START || position === START + featureLength; }
 function isFlightTransition(position = step) { return isFeatureBoundary(position) || position === START + 1 || position === START + featureLength + 1; }
@@ -196,7 +184,7 @@ function renderLogits(sequence) {
     const shown = values.map((n, i) => previous[rowIndex][i] + (n - previous[rowIndex][i]) * ease);
     logitRows[rowIndex].bars.forEach((bar, i) => { bar.style.width = `${shown[i] / 6 * 95}%`; });
     const ranking = shown[0] === shown[1] ? 'equal' : shown[1] > shown[0] ? 'feature higher' : 'background higher';
-    logitRows[rowIndex].row.setAttribute('aria-label', `${logitRows[rowIndex].row.firstChild.textContent}: ${ranking}`);
+    logitRows[rowIndex].row.setAttribute('aria-label', `${logitRows[rowIndex].name}: ${ranking}`);
   });
   $('score-title').textContent = 'Next-token logit';
   const guided = current[3];
@@ -234,14 +222,15 @@ function renderFlight(sequence) {
   $('landing-copy').textContent = !entered && step > START ? 'The model keeps repeating background tokens.' : phase === 0 ? 'Background tokens carry the sequence toward its feature boundary.' : phase === 1 ? 'The first feature changes the prefix. Repetition builds the rest of the block.' : 'The feature block is complete. Background tokens resume; the flag stays behind.';
 }
 function renderTheory() {
-  const target = targetSequence(), plain = generate(0), guided = generate(guidance);
+  const target = targetSequence(), plain = generate(0), guided = generate(guidance), difference = generateDifference();
   flightSequence = guided;
   document.documentElement.style.setProperty('--background', background);
   document.documentElement.style.setProperty('--feature', feature);
-  drawGrid('target-grid', target, step, true);drawGrid('plain-grid', plain, step);drawGrid('guided-grid', guided, step);drawSequence(guided);
+  drawGrid('target-grid', target, step, true);drawGrid('plain-grid', plain, step);drawGrid('guided-grid', guided, step);drawGrid('difference-grid', difference, step);drawSequence(guided);
   $('target-grid').setAttribute('aria-label', `Target: a warm sand feature at positions 51 through ${START + featureLength}, on a muted teal background.`);
   const match = guided.every((token, i) => token === target[i]);
   $('guided-grid').setAttribute('aria-label', `${step} of 144 tokens generated at guidance ${guidance.toFixed(1)}. ${step > START ? guided[START] ? 'Feature introduced.' : 'Feature boundary missed.' : 'Background prefix.'}`);
+  $('difference-grid').setAttribute('aria-label', `${step} of 144 tokens decoded independently from conditional minus unconditional logits. ${step > START ? 'Feature introduced.' : 'Background prefix.'}`);
   $('plain-grid').setAttribute('aria-label', `${step} of 144 conditional-only tokens, all background.`);
   $('theory-progress').value = step;$('theory-count').textContent = `${step} / 144`;$('sequence-label').textContent = `${step} / 144 tokens`;
   setLatex('guided-lambda', String.raw`\lambda=${guidance.toFixed(1)}`);
@@ -251,6 +240,7 @@ function renderTheory() {
   $('theory-step').disabled = step === TOTAL;
   $('plain-result').textContent = step === TOTAL ? 'Incorrect · the feature is missing' : 'Repeating the background';
   $('guided-result').textContent = step === TOTAL ? match ? 'Correct · exact target recovered' : 'Incorrect · the feature is missing' : step <= START ? 'Waiting for the feature boundary' : guided[START] ? 'Feature introduced · continuing' : 'Missed the feature · repeating';
+  $('difference-result').textContent = step === TOTAL ? 'Correct · exact target recovered' : step <= START ? 'Waiting for the feature boundary' : 'Feature introduced · continuing';
   const info = phaseInfo(guided);$('phase-label').textContent = info[0];$('phase-title').textContent = info[1];$('phase-copy').textContent = info[2];
   const phase = step < START ? 0 : step < START + featureLength ? 1 : 2;
   document.querySelectorAll('[data-step]').forEach((button, i) => { button.classList.toggle('active', i === phase);button.setAttribute('aria-pressed', String(i === phase)); });
@@ -294,13 +284,13 @@ renderTheory();
 
 // Independent opening experiment, using the full lab's toy model with a longer feature.
 const MINI_FEATURE_LENGTH = 24;
-const miniSequences = { plain: generate(0, MINI_FEATURE_LENGTH), guided: generate(1, MINI_FEATURE_LENGTH) };
+const miniSequences = { plain: generate(0, MINI_FEATURE_LENGTH), guided: generate(1, MINI_FEATURE_LENGTH), difference: generateDifference(MINI_FEATURE_LENGTH) };
 let miniCount = reducedMotion.matches ? TOTAL : 1;
 let miniPlaying = false, miniVisible = false, miniStarted = false, miniMotionActive = false;
 let miniFrame = null, miniPrevious = null, miniElapsed = 0;
-const miniLogitRows = ['Conditional', 'Unconditional', 'Logit difference', 'CFG'].map(label => {
+const miniLogitRows = ['Conditional', 'Unconditional', 'Difference only', 'CFG'].map((label, rowIndex) => {
   const row = document.createElement('div'); row.className = 'mini-logit-row';
-  const title = document.createElement('span'); title.textContent = label;
+  const title = document.createElement('span'); title.textContent = label; addLogitSymbol(title, rowIndex);
   const stack = document.createElement('div'); stack.className = 'mini-logit-bars';
   const bars = ['background', 'feature'].map(kind => {
     const bar = document.createElement('i'); bar.className = 'mini-' + kind + '-bar'; stack.append(bar); return bar;
@@ -334,7 +324,7 @@ function renderHeroMechanism() {
   const phase = count < START ? 'before' : count < START + MINI_FEATURE_LENGTH ? 'feature' : 'after';
   const entered = count > START;
   $('opening-mechanism').dataset.phase = phase;
-  for (const mode of ['plain', 'guided']) {
+  for (const mode of ['plain', 'guided', 'difference']) {
     const canvas = $('mini-' + mode + '-grid'), ctx = canvas.getContext('2d'), size = canvas.width / COLS;
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     for (let i = 0; i < TOTAL; i++) {
@@ -351,11 +341,12 @@ function renderHeroMechanism() {
       }
     }
     canvas.dataset.count = count;
-    canvas.setAttribute('aria-label', `${count} of 144 toy tokens. ${mode === 'plain' ? 'Without CFG: background only.' : entered ? 'With CFG: the requested feature has entered the sequence.' : 'With CFG: approaching the first feature decision.'}`);
+    canvas.setAttribute('aria-label', `${count} of 144 toy tokens. ${mode === 'plain' ? 'Without CFG: background only.' : entered ? `${mode === 'guided' ? 'CFG' : 'Difference-only'}: the requested feature has entered the sequence.` : `${mode === 'guided' ? 'CFG' : 'Difference-only'}: approaching the first feature decision.`}`);
   }
   $('mini-plain-result').textContent = count === TOTAL ? 'Feature missing' : 'Repeating the background';
   $('mini-guided-result').textContent = count === TOTAL ? 'Requested feature recovered' : entered ? 'Feature introduced' : count === START ? 'Ready to introduce a feature' : 'Approaching the feature';
-  $('mini-phase-copy').textContent = count === START ? 'Both branches prefer background. CFG amplifies their difference, making the first feature win.' : phase === 'before' ? 'Both branches favor background. Repetition is useful until the feature needs to begin.' : phase === 'feature' ? 'The first feature is now in the prefix. Both branches can repeat it; their difference fades.' : 'Outside the feature block, both branches return to background. The feature is complete.';
+  $('mini-difference-result').textContent = count === TOTAL ? 'Requested feature recovered' : entered ? 'Feature introduced' : count === START ? 'Ready to introduce a feature' : 'Approaching the feature';
+  $('mini-phase-copy').textContent = count === START ? 'Both branches prefer background. CFG amplifies their difference, making the first feature win.' : phase === 'before' ? 'Both branches favor background. Repetition is useful until the feature needs to begin.' : phase === 'feature' ? 'The first feature is now in the prefix. Both branches favor repeating it; a small difference still favors the feature.' : 'Outside the feature block, both branches return to background. The feature is complete.';
   document.querySelectorAll('[data-mini-phase]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.miniPhase === phase)));
   $('mini-generation-play').textContent = miniPlaying ? 'Ⅱ Pause' : miniCount === TOTAL ? '↺ Replay' : '▶ Play';
   $('mini-generation-play').setAttribute('aria-label', `${miniPlaying ? 'Pause' : miniCount === TOTAL ? 'Replay' : 'Play'} miniature generation`);
@@ -521,7 +512,7 @@ function updateNav() {
   navLinks.forEach((link) => {const active = link.hash === `#${current}`;link.classList.toggle('current', active);if (active) link.setAttribute('aria-current', 'location');else link.removeAttribute('aria-current');});
 }
 window.addEventListener('scroll', updateNav, {passive: true});updateNav();
-reducedMotion.addEventListener('change', (event) => {if (event.matches) {heroPlaying = false;heroCount = 256;setTheoryPlaying(false);stopReuse();renderHero();renderTheory();}});
+reducedMotion.addEventListener('change', (event) => {if (event.matches) {heroPlaying = false;heroPrevious = null;setTheoryPlaying(false);stopReuse();renderHero();renderTheory();}});
 
 // Show one complete appendix comparison at a time; sampling is the default.
 document.querySelectorAll('[data-image-temperature]').forEach((button) => {

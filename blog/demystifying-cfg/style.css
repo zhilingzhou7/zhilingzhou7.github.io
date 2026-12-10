@@ -2559,3 +2559,63 @@ canvas {
  .mini-mechanism-footer { gap: 8px; }
  .mini-mechanism-footer a { font-size: 9px; }
 }
+
+/* Complete Finding 1 results, one model and prompt at a time. */
+.result-model-line { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-top: 21px; }
+.result-model-line h2 { font: 30px/1.2 var(--serif); color: #e8e7de; margin: 0; }
+.result-model-line > span { color: #91aabc; font-size: 9px; }
+.opening-results .prompt-pill { text-align: left; min-height: 79px; margin: 17px 0; }
+#hero-prompt { margin: 0; font-size: 12px; line-height: 1.6; }
+.result-column-labels { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 6px; margin-bottom: 10px; text-align: center; }
+.result-column-labels > div { min-width: 0; }
+.result-column-labels > div > span { display: block; font-size: 16px; color: #dbe5e9; }
+.result-column-labels > div:nth-child(2) > span { color: #efb98d; }
+.result-column-labels small { display: block; font-size: 9px; margin-top: 5px; color: #a4bac7; }
+.result-slides { aspect-ratio: 3; }
+.result-slide { margin: 0; }
+.result-slide[hidden] { display: none; }
+.result-slide .figure-zoom { width: 100%; display: block; padding: 0; border-color: #8596a03d; background: #10212e; border-radius: 5px; overflow: hidden; }
+.result-slide .figure-zoom img { display: block; width: 100%; height: auto; }
+.result-slide .figure-zoom > span { font-size: 8px; }
+.result-carousel-controls { display: flex; gap: 8px; align-items: center; margin: 18px 0 10px; }
+.result-carousel-controls button { color: #c6d7df; background: #1a3040; border: 1px solid #7996aa44; padding: 7px 12px; border-radius: 4px; font-size: 11px; }
+.result-carousel-controls output { margin-left: auto; color: #8ca7b8; font: 10px ui-monospace,monospace; }
+#hero-case { width: 100%; color: #bed0db; background: #142838; border: 1px solid #7895a63d; padding: 9px 10px; border-radius: 4px; font-size: 11px; }
+.result-explainer { margin-top: 20px; padding-top: 17px; border-top: 1px solid #8b9fac26; }
+.result-logit-intro { color: #9fb6c4; font-size: 11px; line-height: 1.65; }
+.result-explainer dl { margin: 15px 0; }
+.result-explainer dl > div + div { margin-top: 16px; }
+.result-explainer dt { display: flex; flex-wrap: wrap; align-items: baseline; gap: 9px; color: #dfb18a; font-size: 13px; }
+.result-explainer dt > span { font-size: 11px; color: #d1dde2; }
+.result-explainer dd { margin: 6px 0 0; font-size: 11px; line-height: 1.65; color: #96aebc; }
+.result-explainer dd.result-equation { font-size: 12px; color: #c3d3db; }
+.result-explainer .katex { font-size: 1em; }
+.opening-results .hero-note { border-top: 1px solid #8b9fac26; padding-top: 13px; }
+.mini-generation-grids { grid-template-columns: repeat(3,minmax(0,1fr)); max-width: 450px; gap: 12px; }
+.mini-generation-grids figcaption > span { display: block; font-size: 14px; color: #cbdde6; }
+.mini-generation-grids figcaption > small { display: block; font-size: 9px; color: #98b0c0; margin-top: 4px; }
+.mini-generation-grids figure:nth-child(2) figcaption > span { color: #e9b181; }
+.mini-generation-grids figure > span { min-height: 28px; }
+.logit-symbol { display: block; font-size: 10px; color: #9eb5c3; margin-top: 3px; }
+.logit-symbol .katex { font-size: 1em; }
+.mini-cfg-formula { font-size: 11px; line-height: 2.1; }
+.theory-grids { grid-template-columns: repeat(4,minmax(0,1fr)); }
+.theory-grids figure { min-width: 0; }
+.theory-grids .grid-heading { flex-direction: column; align-items: flex-start; justify-content: flex-end; min-height: 42px; gap: 4px; }
+.theory-grids .grid-heading .katex { font-size: 12px; }
+@media(max-width:560px) {
+ .result-model-line { flex-wrap: wrap; gap: 7px; }
+ .result-model-line h2 { font-size: 26px; }
+ .result-column-labels > div > span { font-size: 13px; }
+ .result-column-labels small { font-size: 8px; }
+ .result-explainer dd.result-equation { font-size: 10px; }
+ .result-explainer dt { font-size: 12px; }
+ .result-slide .figure-zoom > span { font-size: 7px; }
+ .mini-generation-grids { gap: 8px; }
+ .mini-generation-grids figcaption > span { font-size: 11px; }
+ .mini-generation-grids figcaption > small { font-size: 8px; }
+ .mini-generation-grids figure > span { font-size: 7px; }
+ .mini-cfg-formula { font-size: 9px; }
+ .theory-grids { grid-template-columns: repeat(2,minmax(0,1fr)); }
+ .theory-grids .grid-heading { min-height: 36px; }
+}
