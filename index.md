@@ -18,10 +18,6 @@ title: Home
       of Data Science at Fudan University.
     </p>
   </div>
-
-  <aside class="profile-card" aria-label="Profile photo">
-    <img class="profile-photo" src="profile.png" alt="Zhiling Zhou">
-  </aside>
 </section>
 
 <section class="section" id="publications">

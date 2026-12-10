@@ -129,31 +129,7 @@ strong {
 }
 
 .hero {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 260px;
-  gap: 34px;
-  align-items: start;
   padding: 20px 0 26px;
-}
-
-.hero-copy {
-  max-width: 650px;
-}
-
-.profile-card {
-  border: 1px solid var(--soft-border);
-  border-radius: 8px;
-  background: var(--surface);
-  box-shadow: var(--shadow);
-  padding: 10px;
-}
-
-.profile-photo {
-  display: block;
-  width: 100%;
-  aspect-ratio: 1 / 1;
-  border-radius: 6px;
-  object-fit: cover;
 }
 
 .tag-list {
@@ -269,15 +245,9 @@ sup {
   }
 
   .hero {
-    grid-template-columns: 1fr;
-    gap: 18px;
     padding-top: 10px;
   }
 
-  .profile-card {
-    max-width: 280px;
-    padding: 10px;
-  }
 
   .publication {
     grid-template-columns: 1fr;
