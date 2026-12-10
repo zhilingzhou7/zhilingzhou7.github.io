@@ -35,8 +35,8 @@ def inline_script(match):
     return ''
 html = re.sub(r'<script src="([^\"]+)" defer></script>', inline_script, html)
 html = html.replace('</body>', ''.join(scripts) + '</body>')
-html = re.sub(r'src="(assets/[^\"]+)"', lambda m: 'src="' + data_uri(root / m[1]) + '"', html)
-html = re.sub(r'href="(assets/[^\"]+\.pdf)"', lambda m: 'download="' + Path(m[1]).name + '" href="' + data_uri(root / m[1]) + '"', html)
+html = re.sub(r'src="(assets/[^\"]+)"', lambda m: 'src="' + data_uri(root / urlsplit(m[1]).path) + '"', html)
+html = re.sub(r'href="(assets/[^\"]+\.pdf)"', lambda m: 'download="' + Path(m[1]).name + '" href="' + data_uri(root / urlsplit(m[1]).path) + '"', html)
 html = html.replace('href="/', 'href="https://zhilingzhou7.github.io/')
 args.output.parent.mkdir(parents=True, exist_ok=True)
 args.output.write_text(html)
